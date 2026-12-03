@@ -8,7 +8,9 @@ KB Builder 把本地文件夹变成可以追溯来源的知识库。它最早用
 
 ## 先跑一次离线示例
 
-**Windows 桌面体验**　安装带 Tk 的 Python 3.10 或以上版本，将完整源码包解压到一个文件夹，双击 **[start-demo.cmd](start-demo.cmd)**。首次启动需要联网安装依赖。工作台会载入四份「声音档案馆」资料，选择「跳过连接，离线打包」，再点击「开始离线打包」即可生成报告。只看结果时，从仓库的 Releases 下载 `kb-builder-v0.9.1-demo.zip`，解压后用浏览器打开 `preprocess_report.html`。
+**Windows 桌面体验**　安装带 Tk 的 Python 3.10 或以上版本，将源码包解压到一个文件夹，双击 **[start-demo.cmd](start-demo.cmd)**。首次启动需要联网安装依赖。工作台会载入四份「声音档案馆」资料，选择「跳过连接，离线打包」，再点击「开始离线打包」即可生成报告。[下载 v0.9.2 完整源码包](https://github.com/liuwhao/kb-builder/releases/download/v0.9.2/kb-builder-v0.9.2-source.zip)
+
+**只看报告**　解压演示包后，用浏览器打开 `preprocess_report.html`，无需安装 Python。[下载 v0.9.2 离线演示包](https://github.com/liuwhao/kb-builder/releases/download/v0.9.2/kb-builder-v0.9.2-demo.zip)
 
 **命令行体验**　在项目根目录运行以下两条命令。安装依赖后，打包示例只读本地文件，无需平台账号、数据库或模型。[公开示例资料](examples/handbook/) · [示例配置](examples/demo.yaml)
 

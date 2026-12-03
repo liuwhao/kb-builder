@@ -8,7 +8,9 @@ A single workbook can contain both inventory rows and written instructions. KB B
 
 ## Try the offline example
 
-**On Windows**, install Python 3.10 or later with Tk support, extract the complete source archive, then double-click **[start-demo.cmd](start-demo.cmd)**. The first launch requires internet access to install dependencies. The workbench opens with four sound-archive files. Click **跳过连接，离线打包** (skip connection), then **开始离线打包** (build the local bundle). To inspect the output without installing Python, download `kb-builder-v0.9.1-demo.zip` from Releases, extract it and open `preprocess_report.html` in your browser.
+**On Windows**, install Python 3.10 or later with Tk support, extract the source archive, then double-click **[start-demo.cmd](start-demo.cmd)**. The first launch requires internet access to install dependencies. The workbench opens with four sound-archive files. Click **跳过连接，离线打包** (skip connection), then **开始离线打包** (build the local bundle). [Download the v0.9.2 source archive](https://github.com/liuwhao/kb-builder/releases/download/v0.9.2/kb-builder-v0.9.2-source.zip)
+
+**To inspect the report**, extract the demo archive and open `preprocess_report.html` in your browser. No Python installation is required. [Download the v0.9.2 offline demo](https://github.com/liuwhao/kb-builder/releases/download/v0.9.2/kb-builder-v0.9.2-demo.zip)
 
 **From the command line**, run the following from the repository root. Once the dependencies are installed, the demo runs locally without a database, model, or platform account.
 
