@@ -132,7 +132,8 @@ def validate_vector_url(value: str, *, postgres: bool = False) -> None:
         valid = bool(url.hostname and url.port != 0 and url.password is None and not url.fragment)
         valid = valid and not any(ord(c) < 33 or c.isspace() or c == "\\" for c in value)
         if postgres:
-            settings = parse_qsl(url.query, keep_blank_values=True, strict_parsing=True)
+            # Python 3.10's strict parser treats an empty query as a malformed field.
+            settings = parse_qsl(url.query, keep_blank_values=True, strict_parsing=True) if url.query else []
             valid = (valid and url.scheme in {"postgres", "postgresql"} and url.username and
                      re.fullmatch(r"/[^/]+", url.path) and len(settings) <= 1 and
                      not any(ord(c) < 32 for c in unquote(url.path + (url.username or ""))) and

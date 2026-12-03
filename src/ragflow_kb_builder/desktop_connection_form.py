@@ -42,18 +42,36 @@ def service_panels(form, left, right):
     return bodies
 
 
-def field(panel, caption, variable, *, reveal=None, shortcut=None):
+def field(panel, caption, variable, *, reveal=None, shortcut=None, align_with=None):
     text(panel, caption, 9, color=MUTED).pack(anchor="w", pady=(7, 2))
     row = tk.Frame(panel, bg=WHITE)
     row.pack(fill="x")
+    row.columnconfigure(0, weight=1)
     entry = ttk.Entry(row, textvariable=variable, width=12, show="•" if reveal is not None and not reveal.get() else "")
-    entry.pack(side="left", expand=True, fill="x")
+    entry.grid(row=0, column=0, sticky="ew")
     if reveal is not None:
         ttk.Checkbutton(row, text="显示", variable=reveal,
-                        command=lambda: entry.configure(show="" if reveal.get() else "•")).pack(side="right", padx=(6, 0))
+                        command=lambda: entry.configure(show="" if reveal.get() else "•")).grid(row=0, column=1, padx=(6, 0))
     if shortcut:
         caption, command = shortcut
-        action(row, caption, command, "Inline.Normal").pack(side="right", padx=(6, 0))
+        action(row, caption, command, "Inline.Normal").grid(row=0, column=2, padx=(6, 0))
+    if align_with is not None:
+        # A shortcut can be taller than its entry at larger font sizes. Both
+        # service columns should reserve the actual height of the tallest control.
+        rows = (align_with.master, row)
+        controls = [child for line in rows for child in line.winfo_children()]
+        last_height = None
+        def align(_event=None):
+            nonlocal last_height
+            height = max(child.winfo_reqheight() for child in controls)
+            if height == last_height:
+                return
+            last_height = height
+            for line in rows:
+                line.rowconfigure(0, minsize=height)
+        align()
+        for child in controls:
+            child.bind("<Configure>", align, add="+")
     return entry
 
 

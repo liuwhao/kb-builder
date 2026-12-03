@@ -77,14 +77,15 @@ class LocalWorkflowTests(unittest.TestCase):
 
         self.cli("--bundle")
         first = self.records()
-        original_names = {Path(r["processed_path"]).relative_to(self.prepared).as_posix() for r in first}
+        prepared = self.prepared.resolve()
+        original_names = {Path(r["processed_path"]).resolve().relative_to(prepared).as_posix() for r in first}
         self.assertEqual({r["sheet_name"] for r in first}, {"规格", "问答"})
         self.assertEqual({r["classification"] for r in first}, {"excel_table", "excel_text"})
 
         self.cli("--bundle")
-        self.assertEqual({Path(r["processed_path"]).relative_to(self.prepared).as_posix()
+        self.assertEqual({Path(r["processed_path"]).resolve().relative_to(prepared).as_posix()
                           for r in self.records()}, original_names)
-        self.assertEqual({p.relative_to(self.prepared).as_posix() for p in self.prepared.rglob("*")
+        self.assertEqual({p.relative_to(prepared).as_posix() for p in prepared.rglob("*")
                           if p.is_file() and not p.name.startswith(".")}, original_names)
 
         source.unlink()  # Only the prepared artifacts and their manifest are available.

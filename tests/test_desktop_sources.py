@@ -65,6 +65,34 @@ class DesktopSourceTests(unittest.TestCase):
         queue.add_folder(self.docs)
         self.assertEqual({row.path: row.relative_path for row in queue.items}, expected)
 
+    def test_reused_inode_is_admitted_and_removing_stale_row_preserves_hardlink_deduplication(self):
+        from ragflow_kb_builder.desktop_sources import _stamp
+
+        new = self.write("new.md")
+        alias = self.docs / "alias.md"
+        os.link(new, alias)
+        for missing in (True, False):
+            with self.subTest(missing=missing):
+                old = self.write("old.md")
+                queue = SourceQueue()
+                # Model an older file that occupied exactly the new file's inode.
+                # This does not depend on when the host filesystem recycles its IDs.
+                with patch("ragflow_kb_builder.desktop_sources._stamp", return_value=_stamp(new.stat())):
+                    queue.add_files([old])
+                old.unlink()
+                if not missing:
+                    self.write("old.md", b"replacement at old path")
+                result = queue.add_files([new])
+                self.assertEqual((result.added, result.duplicates), (1, 0))
+                stale, live = queue.items
+                self.assertEqual((stale.path, live.path), (old, new))
+                queue.remove(stale.key)
+                result = queue.add_files([alias])
+                self.assertEqual((result.added, result.duplicates), (0, 1))
+                self.assertEqual(queue.items, (live,))
+                queue.remove(live.key)
+                self.assertEqual(queue.add_files([alias]).added, 1)
+
     def test_named_text_validation_duplicates_and_filter_updates(self):
         queue = SourceQueue()
         for name, content in (("", "内容"), ("..", "内容"), ("../私有内容", "x"), ("正常", "\n ")):

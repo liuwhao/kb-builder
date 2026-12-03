@@ -169,7 +169,7 @@ class DesktopWorkbenchTests(unittest.TestCase):
 
         result = self.gui.result
         self.assertEqual(result.exit_code, 0, list(self.gui.log_lines))
-        self.assertTrue(result.directory.is_relative_to(self.directory))
+        self.assertTrue(result.directory.resolve().is_relative_to(self.directory.resolve()))
         self.assertTrue(result.report_path.is_file())
         self.assertEqual(result.summary["source_count"], 3)
         with ZipFile(result.bundle_path) as archive:

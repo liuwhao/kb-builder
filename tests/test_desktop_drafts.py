@@ -57,6 +57,29 @@ class DraftTests(unittest.TestCase):
             self.assertEqual((staged.input_dir / loaded.queue.items[1].relative_path).read_bytes(),
                              "两行正文\r\n第二行。".encode("utf-8"))
 
+    @unittest.skipUnless(os.name == "nt", "Windows short paths")
+    def test_folder_selected_by_short_path_round_trips(self):
+        import ctypes
+
+        folder = self.directory / "published handbooks"
+        folder.mkdir()
+        (folder / "guide.md").write_bytes(b"guide")
+        buffer = ctypes.create_unicode_buffer(32768)
+        length = ctypes.windll.kernel32.GetShortPathNameW(str(folder), buffer, len(buffer))
+        self.assertTrue(0 < length < len(buffer))
+        selected = Path(buffer.value)
+        if selected == folder.resolve():
+            self.skipTest("8.3 names are disabled on this volume")
+
+        queue = SourceQueue()
+        self.assertEqual(queue.add_folder(selected).added, 1)
+        item, = queue.items
+        self.assertEqual(item.path, selected / "guide.md")
+        drafts.save_draft(self.path, queue.items)
+        restored = drafts.load_draft(self.path)
+        self.assertFalse(restored.skipped)
+        self.assertEqual(restored.queue.items, queue.items)
+
     def test_same_size_and_mtime_still_detects_changed_bytes(self):
         drafts.save_draft(self.path, self.queue.items)
         info = self.file.stat()

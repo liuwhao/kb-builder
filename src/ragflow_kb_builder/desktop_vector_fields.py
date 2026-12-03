@@ -12,13 +12,13 @@ def vector_fields(form, app):
     if pg:
         from .desktop_pg_address import edit_pg_address
         shortcut = ("分项填写…", lambda: edit_pg_address(app.root, address.get(), address.set))
-    field(storage, "PostgreSQL 连接 URI" if pg else "Qdrant 服务地址", address, shortcut=shortcut)
+    storage_address = field(storage, "PostgreSQL 连接 URI" if pg else "Qdrant 服务地址", address, shortcut=shortcut)
     field(storage, "向量集合名称", app.fields["dataset"])
     app.secret_entry = field(storage, "数据库密码（按需）" if pg else "存储 API 密钥（按需）",
                              app.fields["api_key"], reveal=app.reveal)
     if pg:
         text(storage, "数据库需启用 vector 扩展。", 9, color=MUTED).pack(anchor="w", pady=(5, 1))
-    field(model, "嵌入接口地址（OpenAI 兼容，通常以 /v1 结尾）", app.fields["embedding_url"])
+    field(model, "嵌入接口地址（OpenAI 兼容，通常以 /v1 结尾）", app.fields["embedding_url"], align_with=storage_address)
     field(model, "模型名称", app.fields["model"])
     app.embedding_secret_entry = field(model, "模型服务 API 密钥（按需）", app.fields["embedding_api_key"],
                                        reveal=app.embedding_reveal)

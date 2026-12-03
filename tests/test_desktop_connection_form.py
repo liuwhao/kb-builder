@@ -63,6 +63,14 @@ class ConnectionFormTests(unittest.TestCase):
         self.assertEqual(app.fields["api_key"].get(), "fixture-store")
         self.assertFalse(app.embedding_reveal.get())
 
+    def test_tall_address_shortcut_keeps_service_credentials_aligned(self):
+        # Reproduce font/DPI combinations where the URI shortcut is taller
+        # than the neighbouring embedding address entry.
+        ttk.Style(self.root).configure("Inline.Normal.TButton", padding=(8, 15))
+        self.root.update()
+        self.assertGreater(self.control("分项填写…").winfo_reqheight(), self.app.secret_entry.winfo_reqheight())
+        self.assertEqual(self.app.secret_entry.winfo_rooty(), self.app.embedding_secret_entry.winfo_rooty())
+
     def test_narrow_form_stacks_scrolls_advanced_and_keeps_platform_choice(self):
         self.root.minsize(450, 420)
         self.root.geometry("555x440+0+0")

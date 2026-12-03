@@ -59,6 +59,15 @@ def _stamp(info: os.stat_result) -> tuple[int, ...]:
     return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
 
+def _still_has_file_id(path: Path, identity: tuple[int, ...]) -> bool:
+    # A queued path may have vanished or been replaced since this inode was recorded.
+    try:
+        current = _safe_stat(path)
+    except (OSError, ValueError):
+        return False
+    return (current.st_dev, current.st_ino) == identity
+
+
 def _skip(path: Path, relative: str, reason: str, size: int = 0) -> SkippedFile:
     return SkippedFile(str(path), relative, path.suffix.lower(), size, reason)
 
@@ -68,7 +77,7 @@ class SourceQueue:
 
     def __init__(self, *, max_file_bytes: int | None = None, exclude_patterns: Sequence[str] = ()):
         self._rows: dict[str, SourceItem] = {}
-        self._file_ids: set[tuple[int, ...]] = set()
+        self._inode_paths: dict[tuple[int, ...], Path] = {}
         self.set_filters(max_file_bytes=max_file_bytes, exclude_patterns=exclude_patterns)
 
     def set_filters(self, *, max_file_bytes: int | None = None, exclude_patterns: Sequence[str] = ()) -> None:
@@ -85,13 +94,15 @@ class SourceQueue:
 
     def clear(self) -> None:
         self._rows.clear()
-        self._file_ids.clear()
+        self._inode_paths.clear()
 
     def remove(self, keys: Iterable[str]) -> None:
         for key in (keys,) if isinstance(keys, str) else keys:
             item = self._rows.pop(key, None)
-            if item and item.stamp:
-                self._file_ids.discard(item.stamp[:2])
+            if item and item.path is not None:
+                identity = item.stamp[:2]
+                if self._inode_paths.get(identity) == item.path:
+                    del self._inode_paths[identity]
 
     def _reason(self, path: Path, relative: str, size: int, *, directory: bool = False) -> str:
         if any(fnmatch.fnmatchcase(relative, p) or fnmatch.fnmatchcase(path.name, p) for p in self.exclude_patterns):
@@ -143,10 +154,12 @@ class SourceQueue:
         added = 0
         for item in pending:
             dev_ino = item.stamp[:2]
-            if item.key in self._rows or (dev_ino[1] and dev_ino in self._file_ids):
+            previous_path = self._inode_paths.get(dev_ino)
+            if item.key in self._rows or (previous_path is not None and _still_has_file_id(previous_path, dev_ino)):
                 continue
             self._rows[item.key] = item
-            self._file_ids.add(dev_ino)
+            if dev_ino[1]:
+                self._inode_paths[dev_ino] = item.path
             added += 1
         return AddSummary(added, len(pending) - added, tuple(skipped))
 
@@ -194,7 +207,8 @@ class SourceQueue:
             found, skipped = scan_files(root, max_file_bytes=self.max_file_bytes, exclude_patterns=self.exclude_patterns)
         except (OSError, ValueError) as exc:
             return AddSummary(0, 0, (_skip(root, root.name, str(exc)),))
-        return self._add_paths((item.path for item in found), root, skipped)
+        # The scanner resolves its root, which can expand a Windows 8.3 path.
+        return self._add_paths((root / item.relative_path for item in found), root, skipped)
 
     def _text_item(self, name: str, text: str) -> SourceItem | SkippedFile:
         title = name.strip()

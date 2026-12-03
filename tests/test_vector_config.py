@@ -12,7 +12,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import build_kb
-from ragflow_kb_builder.config import ConfigError, load_config
+from ragflow_kb_builder.config import ConfigError, load_config, validate_vector_url
 
 
 class VectorConfigTests(unittest.TestCase):
@@ -50,6 +50,19 @@ class VectorConfigTests(unittest.TestCase):
             with self.subTest(uri=uri), self.assertRaises(ConfigError) as error:
                 self.config()
             self.assertNotIn("test-only", str(error.exception))
+
+    def test_postgres_url_allows_an_omitted_query_or_one_sslmode(self):
+        base = "postgresql://postgres@localhost:5432/postgres"
+        for suffix in ("", "?sslmode=require", "?sslmode=verify-full"):
+            with self.subTest(suffix=suffix):
+                validate_vector_url(base + suffix, postgres=True)
+
+    def test_postgres_url_rejects_incomplete_duplicate_and_unknown_query_fields(self):
+        base = "postgresql://postgres@localhost:5432/postgres?"
+        for query in ("sslmode", "sslmode=", "sslmode=invalid", "sslmode=require&",
+                      "&sslmode=require", "sslmode=require&sslmode=require", "user=other"):
+            with self.subTest(query=query), self.assertRaises(ConfigError):
+                validate_vector_url(base + query, postgres=True)
 
     def test_desktop_switch_accepts_explicit_storage_and_rejects_batch_flags(self):
         with patch.object(sys, "argv", ["build_kb.py", "--gui-demo", "--provider", "pgvector"]):
