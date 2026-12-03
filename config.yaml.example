@@ -1,0 +1,99 @@
+# ragflow / dify / weknora / pgvector / qdrant
+provider: ragflow
+
+pgvector:
+  base_url: "postgresql://postgres@localhost:5432/postgres"
+  dataset_id: "knowledge"
+
+qdrant:
+  base_url: "http://localhost:6333"
+  dataset_id: "knowledge"
+
+# 直连向量库时使用；填写提供 /embeddings 的 API 根地址及已部署的模型。
+embedding:
+  base_url: "http://localhost:11434/v1"
+  model: "bge-m3"
+
+dify:
+  base_url: "https://api.dify.ai/v1"
+  dataset_id: ""
+
+weknora:
+  base_url: "http://localhost:8080"
+  dataset_id: ""
+
+scan:
+  max_file_mb: null
+  exclude_patterns: []
+
+ragflow:
+  api_version: "0.x"  # RAGFlow 1.0 内置解析器请改为 "1.0"
+  base_url: "http://127.0.0.1:9380"
+  api_key: "replace_with_your_api_key"
+  dataset_name: "企业知识库"
+  embedding_model: "bge-m3@Ollama"
+  language: "Chinese"
+  permission: "me"
+  default_chunk_method: "naive"
+
+paths:
+  input_dir: "./input_files"
+  processed_dir: "./processed"
+  report_dir: "./reports"
+  log_dir: "./logs"
+
+upload:
+  duplicate_strategy: "skip"  # skip / overwrite / rename
+  clean_processed_before_run: true
+  parse_batch_size: 20
+  wait_until_finished: true
+  poll_interval_seconds: 10
+  max_wait_minutes: 180
+
+word:
+  mode: "copy_docx"  # copy_docx / convert_to_markdown
+  chunk_method: "naive"
+  parser_config:
+    chunk_token_num: 512
+    delimiter: "\n"
+    layout_recognize: "DeepDOC"
+    html4excel: false
+    raptor:
+      use_raptor: false
+    graphrag:
+      use_graphrag: false
+
+excel:
+  split_sheets: true
+  remove_empty_rows: true
+  remove_empty_cols: true
+  fill_merged_cells: true
+  output_table_format: "xlsx"
+  table_chunk_method: "table"
+  text_chunk_method: "naive"
+  min_rows_for_table: 5
+  min_cols_for_table: 2
+  table_density_threshold: 0.25
+  parser_config_table: {}
+  parser_config_text:
+    chunk_token_num: 512
+    delimiter: "\n"
+    layout_recognize: "DeepDOC"
+    html4excel: false
+    raptor:
+      use_raptor: false
+    graphrag:
+      use_graphrag: false
+
+retrieval_test:
+  enabled: false
+  questions:
+    - "请概括该知识库的主要内容"
+    - "有哪些重要制度或表格字段？"
+  similarity_threshold: 0.2
+  vector_similarity_weight: 0.3
+  top_k: 10
+  page_size: 10
+
+logging:
+  level: "INFO"

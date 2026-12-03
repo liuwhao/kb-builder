@@ -1,0 +1,44 @@
+name: 运行问题 / Bug report
+description: 提供最小复现步骤和实际结果。 Report a reproducible problem with a batch or the workbench.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        可用中英文填写。请使用合成资料并移除 API Key、密码和业务正文。
+        English or Chinese is welcome. Use synthetic files and redact credentials and private content.
+  - type: input
+    id: environment
+    attributes:
+      label: 版本与环境 / Versions and environment
+      description: Include KB Builder version or commit, OS, desktop or CLI, and the target service version if relevant.
+      placeholder: KB Builder x.y.z, Windows 11, desktop EXE
+    validations:
+      required: true
+  - type: dropdown
+    id: target
+    attributes:
+      label: 运行目标 / Target
+      options:
+        - 本地打包或预览 / Offline bundle or preview
+        - RAGFlow
+        - Dify Classic
+        - WeKnora
+        - PostgreSQL / pgvector
+        - Qdrant
+        - 其他或无关 / Other or not applicable
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤 / Steps to reproduce
+      description: Give a command or desktop click sequence. Mention the sample filename or a minimal worksheet layout.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: 预期与实际结果 / Expected and observed result
+      description: Include a single redacted error, report status, or CLI exit code if helpful.
+    validations:
+      required: true

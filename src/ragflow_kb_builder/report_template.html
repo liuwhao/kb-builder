@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light">
+<title>批次报告 · KB Builder</title>
+<style>
+:root {
+  --ink: oklch(.235 .017 335);
+  --muted: oklch(.46 .013 335);
+  --primary: oklch(.46 .17 353);
+  --line: oklch(.89 .008 335);
+  --quiet: oklch(.975 .003 335);
+  --panel: oklch(.247 .033 344);
+  --white: oklch(1 0 0);
+  --sans: Inter, "Segoe UI", "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+  --mono: "IBM Plex Mono", Consolas, "SFMono-Regular", monospace;
+}
+* { box-sizing: border-box }
+body { margin: 0; color: var(--ink); background: var(--white); font: 15px/1.55 var(--sans) }
+button, input, select { font: inherit; color: inherit }
+button, select { cursor: pointer }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px }
+[hidden] { display: none !important }
+h1, h2, p { margin: 0 }
+button { background: transparent }
+.wrap { width: min(1120px, calc(100% - 80px)); margin: auto }
+header { border-bottom: 1px solid var(--line) }
+.bar { display: flex; align-items: center; justify-content: space-between; min-height: 66px; gap: 12px }
+.brand, .lock, .meta, .doc-title, .doc-toggle, .search, .filters, .pager, .legend { display: flex; align-items: center }
+.brand { gap: 10px; font-size: 17px; font-weight: 700; letter-spacing: -.03em }
+.mark { width: 32px; height: 32px; border-radius: 7px; background: var(--panel); display: grid; place-content: center; gap: 2px }
+.mark i { display: block; height: 3px; width: 15px; background: var(--white); transform: skewY(-15deg) }
+.mark i:nth-child(2) { background: oklch(.78 .16 353) }
+.lock { color: var(--muted); font-size: 12px; gap: 7px }
+.lock svg, .search svg { width: 17px; height: 17px; stroke: currentColor; stroke-width: 1.6; fill: none }
+main { padding: 40px 0 }
+.intro { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 23px }
+h1 { font-size: 36px; line-height: 1.24; font-weight: 700; letter-spacing: -.035em }
+.meta { margin-top: 10px; gap: 8px; color: var(--muted); font-size: 14px; flex-wrap: wrap; overflow-wrap: anywhere }
+.meta span + span::before { content: "·"; margin-right: 8px }
+.when { text-align: right; color: var(--muted); font-size: 12px }
+.when time { display: block; font: 13px/1.8 var(--mono); color: var(--ink) }
+.summary { display: grid; grid-template-columns: minmax(170px,.66fr) 2fr; gap: 40px; align-items: center; padding: 29px 36px; background: var(--panel); color: var(--white); border-radius: 12px }
+.total { border-right: 1px solid oklch(.45 .025 344) }
+.total h2, .distribution h2 { font-size: 13px; font-weight: 500; color: oklch(.89 .014 344) }
+.count { font: 500 58px/1.2 var(--sans); letter-spacing: -.035em; font-variant-numeric: tabular-nums }
+.distribution { min-width: 0 }
+.distribution h2 { margin-bottom: 12px }
+.plot { position: relative; display: flex; height: 25px; width: 100%; overflow: hidden; border-radius: 3px; background: oklch(.4 .024 344) }
+.plot::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 6px, var(--panel) 6px 9px) }
+.segment { min-width: 2px }
+.segment, .legend i { background: var(--tone) }
+.done { --tone: oklch(.83 .102 165); --fg: oklch(.34 .075 164); --wash: oklch(.95 .032 165) }
+.ready { --tone: oklch(.82 .119 348); --fg: oklch(.42 .11 348); --wash: oklch(.96 .028 348) }
+.submit { --tone: oklch(.815 .089 244); --fg: oklch(.38 .085 248); --wash: oklch(.95 .028 244) }
+.issue { --tone: oklch(.78 .135 42); --fg: oklch(.40 .13 32); --wash: oklch(.96 .035 44) }
+.skip, .other { --tone: oklch(.79 .012 330); --fg: oklch(.41 .019 330); --wash: oklch(.95 .006 330) }
+.legend { flex-wrap: wrap; gap: 6px 20px; margin-top: 12px; font-size: 12px }
+.legend span { display: inline-flex; align-items: center; gap: 6px }
+.legend i { width: 7px; height: 7px; border-radius: 2px }
+.legend strong { font: 600 13px var(--mono) }
+.run-error { margin: 16px 0 0; padding: 12px 18px; background: oklch(.96 .035 44); color: oklch(.35 .13 32); border-radius: 6px; overflow-wrap: anywhere }
+.records { margin-top: 32px }
+.tools { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 13px }
+h2 { font-size: 21px; letter-spacing: -.02em }
+.filters { gap: 8px }
+.search, select, .pager button, .reset { border: 1px solid oklch(.79 .01 330); border-radius: 6px; background: var(--white); font-size: 13px }
+.search { gap: 7px; color: var(--muted); padding-left: 11px }
+.search:focus-within { outline: 2px solid var(--primary); outline-offset: 1px }
+.search input { border: 0; background: transparent; padding: 8px 8px 8px 0; min-height: 36px; min-width: 0; width: 180px; outline: none }
+.search input:focus-visible { outline: none }
+input::placeholder { color: var(--muted); opacity: 1 }
+select { min-height: 38px; padding: 4px 8px }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: left }
+thead { color: var(--muted); background: var(--quiet) }
+th, td { padding: 11px 14px; vertical-align: middle }
+th { font-size: 12px; font-weight: 500; border-top: 1px solid var(--line) }
+td { border-bottom: 1px solid var(--line); font-size: 14px }
+.name { width: 47% } .kind { width: 20% } .state { width: 20% }
+.numeric { text-align: right; font-variant-numeric: tabular-nums }
+td.numeric { font: 14px var(--mono) }
+.doc-toggle { gap: 12px; width: 100%; padding: 2px 0; border: 0; border-radius: 4px; text-align: left }
+.doc-toggle:hover .filename { color: var(--primary); text-decoration: underline; text-underline-offset: 3px }
+.file-icon { position: relative; flex: none; display: grid; place-items: end center; padding-bottom: 3px; width: 29px; height: 34px; background: var(--quiet); color: var(--muted); border: 1px solid currentColor; border-radius: 3px; font: bold 8px/1 var(--mono); overflow: hidden }
+.file-icon::after { content: ""; position: absolute; top: -1px; right: -1px; width: 8px; height: 8px; border-left: 1px solid; border-bottom: 1px solid; background: var(--white); border-bottom-left-radius: 2px }
+.file-icon.sheet { color: oklch(.42 .07 165); background: oklch(.975 .013 165) }
+.file-icon.text { color: oklch(.43 .084 255); background: oklch(.975 .013 255) }
+.filename { font-size: 14px; font-weight: 600; overflow-wrap: anywhere }
+.subtitle { display: block; color: var(--muted); font-size: 12px; font-weight: normal; margin-top: 2px; overflow-wrap: anywhere }
+.status { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 12px; padding: 3px 9px; border-radius: 4px; background: var(--wash); color: var(--fg) }
+.status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor }
+.caret { flex: none; width: 6px; height: 6px; transform: rotate(-45deg); border-bottom: 1.5px solid var(--muted); border-right: 1.5px solid var(--muted) }
+[aria-expanded="true"] .caret { transform: rotate(45deg) }
+.detailrow td { background: var(--quiet); padding: 15px 28px }
+dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; font-size: 13px }
+dt { color: var(--muted) } dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap }
+.issue-text { color: oklch(.40 .13 32) }
+footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 17px 0; font-size: 12px; color: var(--muted) }
+.pager { gap: 12px }
+.pager button, .reset { padding: 5px 10px }
+button:disabled { opacity: .46; cursor: default }
+.pager button:enabled:hover, .reset:hover { border-color: var(--primary); color: var(--primary) }
+.empty { text-align: center; padding: 32px 12px; color: var(--muted); font-size: 14px }
+.reset { margin-top: 12px }
+@media(max-width:720px) {
+  .wrap { width: calc(100% - 32px) }
+  main { padding: 25px 0 }
+  .bar { min-height: 54px }
+  .intro { align-items: start; flex-direction: column; gap: 8px; margin-bottom: 17px }
+  h1 { font-size: 29px }
+  .when time { display: inline; margin-left: 5px }
+  .summary { padding: 20px; gap: 18px; grid-template-columns: minmax(75px,.4fr) 1fr }
+  .count { font-size: 42px }
+  .legend { gap: 4px 10px }
+  .tools { align-items: stretch; flex-direction: column; gap: 10px }
+  .search { flex: 1 }
+  .search input { width: 100% }
+  .filters { width: 100% }
+  th, td { padding: 10px 6px }
+  .kind { display: none }
+  .name { width: 62% } .state { width: 23% }
+  .file-icon { display: none }
+  .doc-toggle { gap: 8px }
+  .status { font-size: 11px; padding: 3px 5px; gap: 4px }
+  .records { margin-top: 23px }
+}
+@media print {
+  .filters, .pager, .lock { display: none }
+  main { padding: 12px 0 }
+  .wrap { width: 100% }
+  .summary, .status { print-color-adjust: exact; -webkit-print-color-adjust: exact }
+}
+</style>
+</head>
+<body>
+<header><div class="bar wrap">
+  <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>KB Builder</div>
+  <div class="lock"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="12" rx="2"></rect><path d="M9 20h6m-3-3v3"></path></svg>离线报告</div>
+</div></header>
+<main class="wrap">
+  <div class="intro"><div><h1>知识库批次报告</h1><p class="meta" id="context"></p></div>
+    <div class="when">生成时间 <time id="generated"></time></div>
+  </div>
+  <section class="summary" aria-label="批次概览">
+    <div class="total"><h2>处理单元</h2><div id="total" class="count">—</div></div>
+    <div class="distribution"><h2>状态分布</h2><div class="plot" id="plot" aria-hidden="true"></div><div class="legend" id="legend"></div></div>
+  </section>
+  <p class="meta" hidden id="embedding"></p>
+  <p class="run-error" hidden id="runError"></p>
+  <section class="records" aria-labelledby="detailHeading">
+    <div class="tools"><h2 id="detailHeading">处理明细</h2>
+      <div class="filters">
+        <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"></circle><path d="m15 15 5 5"></path></svg><input id="search" type="search" aria-label="搜索文件或工作表" placeholder="搜索文件或工作表"></label>
+        <select id="filter" aria-label="按处理状态筛选"><option value="">全部状态</option></select>
+      </div>
+    </div>
+    <table aria-labelledby="detailHeading">
+      <thead><tr><th scope="col" class="name">文件 / 工作表</th><th scope="col" class="kind">文档类型</th><th scope="col" class="state">处理状态</th><th scope="col" class="numeric">切片数</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div id="empty" class="empty" hidden><p id="emptyText"></p><button type="button" id="reset" class="reset">清除筛选</button></div>
+    <footer><span id="range" role="status" aria-live="polite"></span><div class="pager" id="pager"><button type="button" id="prev">上一页</button><span id="pageNumber"></span><button type="button" id="next">下一页</button></div></footer>
+  </section>
+  <noscript>请启用 JavaScript 查看本地报告，也可以打开同目录下的 JSON 或 Excel 报告。</noscript>
+</main>
+<script id="data" type="application/json"><!-- REPORT_DATA --></script>
+<script>
+"use strict";
+const report = JSON.parse(document.getElementById("data").textContent);
+const byId = id => document.getElementById(id);
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined && text !== null) node.textContent = String(text);
+  if (className) node.className = className;
+  return node;
+}
+
+const records = report.records;
+const groupNames = {
+  done: "解析完成", ready: "已预处理", submit: "已提交 / 处理中",
+  issue: "需要检查", skip: "已跳过", other: "待确认"
+};
+const kinds = {
+  word: "Word 文档", excel_table: "结构化表格", excel_text: "说明型表格", excel: "工作簿", csv: "CSV 表格",
+  document: "通用文档", unsupported: "其他文件", skipped: "其他文件", skipped_empty_sheet: "空工作表"
+};
+const providers = {ragflow: "RAGFlow", dify: "Dify", weknora: "WeKnora", pgvector: "PostgreSQL / pgvector", qdrant: "Qdrant"};
+const modes = {dry_run: "本地预处理", preprocess: "本地预处理", build: "知识库构建"};
+const provider = providers[String(report.provider).toLowerCase()] || report.provider;
+for (const part of [modes[report.mode] || report.mode, provider, report.dataset].filter(Boolean)) {
+  byId("context").append(element("span", part));
+}
+const time = byId("generated");
+time.dateTime = report.generated.replace(" ", "T");
+time.textContent = report.generated.replace("T", " ").replace(/(\.\d+)?([+-]\d\d:\d\d|Z)$/, "");
+if (report.runError) {
+  byId("runError").hidden = false;
+  byId("runError").textContent = "批次未完成 · " + report.runError;
+}
+const format = new Intl.NumberFormat("zh-CN");
+if (report.embedding && Number.isInteger(report.embedding.reused_chunk_count)) {
+  const line = byId("embedding");
+  line.hidden = false;
+  line.textContent = "已入库片段　新算 " + format.format(report.embedding.embedded_chunk_count)
+    + "　复用 " + format.format(report.embedding.reused_chunk_count);
+}
+byId("total").textContent = format.format(records.length);
+
+const counts = new Map();
+for (const record of records) counts.set(record.group, (counts.get(record.group) || 0) + 1);
+for (const [group, label] of Object.entries(groupNames)) {
+  const count = counts.get(group);
+  if (!count) continue;
+  const segment = element("span", null, "segment " + group);
+  segment.style.flexGrow = count;
+  byId("plot").append(segment);
+  const item = element("span", null, group);
+  item.append(element("i"), document.createTextNode(label), element("strong", format.format(count)));
+  byId("legend").append(item);
+  const option = element("option", label + " (" + format.format(count) + ")");
+  option.value = group;
+  byId("filter").append(option);
+}
+if (!records.length) byId("legend").textContent = "暂无处理记录";
+
+function recordDetails(record) {
+  const dl = element("dl");
+  const fields = [
+    ["来源文件", record.source], ["工作表", record.sheet], ["预处理产物", record.output],
+    ["文档类型", kinds[record.kind] || record.kind], ["本地分块建议", record.method],
+    ["分类依据", record.reason], ["远端文档 ID", record.id], ["上传状态", record.upload],
+    ["解析状态", record.parse], ["切片数", record.chunks], ["Token 数", record.tokens],
+    ["新算片段", record.embedded], ["复用片段", record.reused],
+    ["解析消息", record.message], ["错误信息", record.error]
+  ];
+  for (const [key, value] of fields) {
+    if (value === null || value === undefined || value === "") continue;
+    dl.append(element("dt", key), element("dd", value, key === "错误信息" ? "issue-text" : ""));
+  }
+  return dl;
+}
+
+function appendRecord(fragment, record, index) {
+  const row = element("tr");
+  const cell = element("td", null, "name");
+  const button = element("button", null, "doc-toggle");
+  button.type = "button";
+  button.setAttribute("aria-expanded", "false");
+  const detail = element("tr", null, "detailrow");
+  detail.id = "detail-" + index;
+  detail.hidden = true;
+  button.setAttribute("aria-controls", detail.id);
+  const caret = element("span", null, "caret");
+  const fileType = ["XLSX","XLS","CSV","TSV"].includes(record.ext) ? "sheet" : "text";
+  const icon = element("span", record.ext.slice(0, 4) || "FILE", "file-icon " + fileType);
+  icon.setAttribute("aria-hidden", "true");
+  const text = element("span", record.name, "filename");
+  if (record.sheet) text.append(element("span", record.sheet, "subtitle"));
+  button.append(caret, icon, text);
+  button.addEventListener("click", () => {
+    if (!detail.firstChild) {
+      const fieldCell = element("td");
+      fieldCell.colSpan = 4;
+      fieldCell.append(recordDetails(record));
+      detail.append(fieldCell);
+    }
+    detail.hidden = !detail.hidden;
+    button.setAttribute("aria-expanded", String(!detail.hidden));
+  });
+  cell.append(button);
+  const state = element("td");
+  state.append(element("span", record.label, "status " + record.group));
+  row.append(cell, element("td", kinds[record.kind] || record.kind || "—", "kind"), state,
+    element("td", record.chunks ?? "—", "numeric"));
+  fragment.append(row, detail);
+}
+
+const pageSize = 30;
+let page = 0;
+let matches = records;
+function render() {
+  const pages = Math.max(1, Math.ceil(matches.length / pageSize));
+  const start = page * pageSize;
+  const end = Math.min(start + pageSize, matches.length);
+  const fragment = document.createDocumentFragment();
+  for (let i = start; i < end; i++) appendRecord(fragment, matches[i], i);
+  byId("rows").replaceChildren(fragment);
+  byId("empty").hidden = matches.length > 0;
+  byId("emptyText").textContent = records.length ? "没有匹配的处理记录。" : "本次运行未生成处理单元。请检查输入目录和扫描设置。";
+  byId("reset").hidden = !records.length;
+  byId("range").textContent = matches.length ? "显示 " + (start + 1) + "–" + end + " 项，共 " + format.format(matches.length) + " 项" : "共 0 项";
+  byId("pager").hidden = pages === 1;
+  byId("pageNumber").textContent = (page + 1) + " / " + pages;
+  byId("prev").disabled = page === 0;
+  byId("next").disabled = page === pages - 1;
+}
+function filter() {
+  const query = byId("search").value.trim().toLowerCase();
+  const group = byId("filter").value;
+  matches = records.filter(record =>
+    (!group || record.group === group) &&
+    (!query || [record.name, record.source, record.output, record.sheet].some(s => s && s.toLowerCase().includes(query)))
+  );
+  page = 0;
+  render();
+}
+byId("search").addEventListener("input", filter);
+byId("filter").addEventListener("change", filter);
+byId("reset").addEventListener("click", () => {
+  byId("search").value = "";
+  byId("filter").value = "";
+  filter();
+  byId("search").focus();
+});
+byId("prev").addEventListener("click", () => { if (page > 0) {page--; render();} });
+byId("next").addEventListener("click", () => { if ((page + 1) * pageSize < matches.length) {page++; render();} });
+render();
+</script>
+</body>
+</html>

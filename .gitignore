@@ -1,0 +1,37 @@
+# Local service credentials and machine-specific configuration
+.env
+.env.*
+!.env.example
+/config.yaml
+/config.local.*
+
+# Private source documents, intermediates, run history and logs
+/input_files/**
+!/input_files/.gitkeep
+/processed/**
+!/processed/*/
+!/processed/*/.gitkeep
+/reports/**
+!/reports/.gitkeep
+/logs/**
+!/logs/.gitkeep
+/examples/.runs/
+*.kbproject.json
+*.sqlite3
+*.sqlite3-*
+*.lock
+
+# Python environments and local builds
+.venv*/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+/build/
+/dist/
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -1,0 +1,120 @@
+{
+  "version": "0.9.1",
+  "exe_sha256": "3d5129683e56bc7c0cbec40c1dbc727c9f6c94c43e7812f426e35c29c90d6e30",
+  "upstream": [
+    {
+      "name": "CPython-3.12.5-third-party.rst",
+      "kind": "notice",
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.12.5/Doc/license.rst",
+      "sha256": "bad93f2d7f71f6729b12cf0080951ace371acaf5e3fd6835118d53cd4bfd9120"
+    },
+    {
+      "name": "MPL-2.0.txt",
+      "kind": "notice",
+      "url": "https://www.mozilla.org/media/MPL/2.0/index.815ca599c9df.txt",
+      "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85"
+    },
+    {
+      "name": "certifi-2026.11.20.tar.gz",
+      "kind": "source",
+      "url": "https://files.pythonhosted.org/packages/51/33/4cd27639502f010084bcef7a2036391dd637439901341ce1a530f36f6e51/certifi-2026.11.20.tar.gz",
+      "sha256": "af1cb240a8133f105aa52684a3a3258339d7f2fd0bd4e2812698ff5cf5588c4e"
+    },
+    {
+      "name": "libexpat-COPYING",
+      "kind": "notice",
+      "url": "https://raw.githubusercontent.com/libexpat/libexpat/R_2_6_2/expat/COPYING",
+      "sha256": "122f2c27000472a201d337b9b31f7eb2b52d091b02857061a8880371612d9534"
+    },
+    {
+      "name": "libiconv-1.19.tar.gz",
+      "kind": "source",
+      "url": "https://ftp.gnu.org/gnu/libiconv/libiconv-1.19.tar.gz",
+      "sha256": "88dd96a8c0464eca144fc791ae60cd31cd8ee78321e67397e25fc095c4a19aa6"
+    },
+    {
+      "name": "libxml2-2.11.9.tar.xz",
+      "kind": "source",
+      "url": "https://download.gnome.org/sources/libxml2/2.11/libxml2-2.11.9.tar.xz",
+      "sha256": "780157a1efdb57188ec474dca87acaee67a3a839c2525b2214d318228451809f"
+    },
+    {
+      "name": "libxslt-1.1.45.tar.xz",
+      "kind": "source",
+      "url": "https://download.gnome.org/sources/libxslt/1.1/libxslt-1.1.45.tar.xz",
+      "sha256": "9acfe68419c4d06a45c550321b3212762d92f41465062ca4ea19e632ee5d216e"
+    },
+    {
+      "name": "libyaml-0.2.6-LICENSE",
+      "kind": "notice",
+      "url": "https://raw.githubusercontent.com/yaml/libyaml/0.2.6/License",
+      "sha256": "c40112449f254b9753045925248313e9270efa36d226b22d82d4cc6c43c57f29"
+    },
+    {
+      "name": "lxml-6.2.0-upstream.tar.gz",
+      "kind": "reference",
+      "url": "https://codeload.github.com/lxml/lxml/tar.gz/refs/tags/lxml-6.2.0",
+      "sha256": "0002d14d042ee6ee145e812cbd0b0e5ddaf5bedadc774187815309fb44f79801"
+    },
+    {
+      "name": "lxml-6.2.0.tar.gz",
+      "kind": "reference",
+      "url": "https://files.pythonhosted.org/packages/2e/42/3757a054edc6945e7934a1d8fff607eb8c105883f4ccdae5fc68e5dfab87/lxml-6.2.0.tar.gz",
+      "sha256": "07f185a5757e24bef8ebfe1eeeae4ea903f0a168b647f2b9bd1c88193ca0c412"
+    },
+    {
+      "name": "openssl-3.0.13-LICENSE.txt",
+      "kind": "notice",
+      "url": "https://raw.githubusercontent.com/openssl/openssl/openssl-3.0.13/LICENSE.txt",
+      "sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a"
+    },
+    {
+      "name": "openssl-3.6.5-LICENSE.txt",
+      "kind": "notice",
+      "url": "https://raw.githubusercontent.com/openssl/openssl/openssl-3.6.5/LICENSE.txt",
+      "sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a"
+    },
+    {
+      "name": "postgresql-18.4-COPYRIGHT",
+      "kind": "notice",
+      "url": "https://raw.githubusercontent.com/postgres/postgres/REL_18_4/COPYRIGHT",
+      "sha256": "3d6af92ff8a4c2cdf69afb1cf44edea727922f5cd0cf8b5f72b11cdecac8fdfd"
+    },
+    {
+      "name": "psycopg-3.3.9-upstream.tar.gz",
+      "kind": "source",
+      "url": "https://codeload.github.com/psycopg/psycopg/tar.gz/refs/tags/3.3.9",
+      "sha256": "d22836c3db05a20f19755d21188746c9289bc439abb14d8b103241b47c57f017"
+    },
+    {
+      "name": "psycopg-3.3.9.tar.gz",
+      "kind": "source",
+      "url": "https://files.pythonhosted.org/packages/b4/74/ff710399dfa9fe9b546c2f5a05ea2f9b9d1dc2145c0b59e53a3fa2013679/psycopg-3.3.9.tar.gz",
+      "sha256": "87c1d85c3e0e88e811d3c0b3808f947bd967c6faf34af6cd86fd021f77793d6c"
+    },
+    {
+      "name": "psycopg_c-3.3.9.tar.gz",
+      "kind": "source",
+      "url": "https://files.pythonhosted.org/packages/bc/2b/09dece13af82681cad81a70d21da76ecf37bc280a15693a3fe966751649f/psycopg_c-3.3.9.tar.gz",
+      "sha256": "591fcbcb40e089235a7f096b9e887e71ccae78fd337aba198d918e33707c5e01"
+    },
+    {
+      "name": "tqdm-4.70.1.tar.gz",
+      "kind": "source",
+      "url": "https://files.pythonhosted.org/packages/0d/ea/b2a5bd54b28a324dae8211928b2d730b6547500342c7e6c6dea08bd0a485/tqdm-4.70.1.tar.gz",
+      "sha256": "cefd0eca11b2a37a3aee776544d4f4ae913f02688135b5556b8788dfa474afc4"
+    },
+    {
+      "name": "zlib-1.4.tar.gz",
+      "kind": "source",
+      "url": "https://zlib.net/fossils/zlib-1.4.tar.gz",
+      "sha256": "02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584"
+    },
+    {
+      "name": "zlib-LICENSE",
+      "kind": "notice",
+      "url": "https://raw.githubusercontent.com/madler/zlib/v1.3.1/LICENSE",
+      "sha256": "845efc77857d485d91fb3e0b884aaa929368c717ae8186b66fe1ed2495753243"
+    }
+  ]
+}

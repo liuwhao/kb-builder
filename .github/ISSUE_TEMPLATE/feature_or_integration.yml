@@ -1,0 +1,22 @@
+name: 功能或平台建议 / Feature or integration
+description: 描述要完成的任务和成功条件。 Propose a workflow improvement or a new destination.
+body:
+  - type: textarea
+    id: workflow
+    attributes:
+      label: 目前的工作流程 / Current workflow
+      description: What materials are you importing, where do they go, and which step is difficult today?
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 怎样判断完成 / What success looks like
+      description: Describe a concrete outcome someone could verify with synthetic data.
+    validations:
+      required: true
+  - type: textarea
+    id: reference
+    attributes:
+      label: 平台接口或样例 / Provider API or example
+      description: For a new target, link its official docs and list the operations needed, such as upload, status polling, or retrieval. Omit credentials.

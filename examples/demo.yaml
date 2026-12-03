@@ -1,0 +1,11 @@
+# All paths are relative to this file. This example reads only synthetic data.
+provider: ragflow
+paths:
+  input_dir: ./handbook
+  processed_dir: ./.runs/processed
+  report_dir: ./.runs/reports
+  log_dir: ./.runs/logs
+retrieval_test:
+  questions: ["归还录音设备前需要做什么？"]
+  expected_sources:
+    "归还录音设备前需要做什么？": ["设备借用手册.md"]
