@@ -14,7 +14,7 @@ def show_chunks(parent, items, *, selected_key=None, settings=None, options=None
     box = tk.Frame(window, bg=WHITE, padx=16, pady=12)
     box.pack(fill="both", expand=True)
     text(box, "直连分块预览", 16, bold=True).pack(anchor="w")
-    text(box, "按本批次设置生成 pgvector 和 Qdrant 的文本片段，无需连接嵌入服务。",
+    text(box, "按当前设置预览直连向量库的文本分块，预览在本机完成。",
          9, color=MUTED, wraplength=570, justify="left").pack(fill="x", pady=(2, 8))
     sources = tuple(items)
     labels = Counter(item.display_source for item in sources)

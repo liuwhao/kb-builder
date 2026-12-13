@@ -6,7 +6,7 @@ from contextlib import closing
 from .config import KnowledgeAPIConfig, VECTOR_PROVIDERS
 from .desktop_profiles import Profile, ProfileError, validate_profile
 from .evaluation import evaluate_retrieval
-from .providers import DifyProvider, WeKnoraProvider
+from .providers import DOCUMENT_PROVIDERS
 from .ragflow_client import RAGFlowClient
 
 
@@ -44,7 +44,7 @@ def search_knowledge(profile: Profile, question: str, limit: int, expected: str 
             record["hits"] = client.retrieve(p.dataset, question, limit)
     else:
         target = KnowledgeAPIConfig(p.base_url, p.api_key, p.dataset)
-        adapter = {"dify": DifyProvider, "weknora": WeKnoraProvider}[p.provider]
+        adapter = DOCUMENT_PROVIDERS[p.provider]
         with closing(adapter(target, logging.getLogger(__name__))) as client:
             record["hits"] = client.retrieve(p.dataset, question, limit)
 

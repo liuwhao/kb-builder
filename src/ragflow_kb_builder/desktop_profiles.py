@@ -24,7 +24,9 @@ class ProfileError(ValueError):
 
 
 PROVIDER_LABELS = {"ragflow": "RAGFlow", "dify": "Dify", "weknora": "WeKnora",
-                   "pgvector": "PostgreSQL / pgvector", "qdrant": "Qdrant"}
+                   "fastgpt": "FastGPT", "pgvector": "PostgreSQL / pgvector", "qdrant": "Qdrant",
+                   "elasticsearch": "Elasticsearch", "opensearch": "OpenSearch",
+                   "milvus": "Milvus", "chroma": "ChromaDB"}
 PROVIDERS = PROVIDER_NAMES
 
 
@@ -92,6 +94,8 @@ def validate_profile(profile: Profile, *, offline: bool = False) -> None:
             valid = False
         if not valid:
             raise ProfileError("请输入有效的 HTTP(S) API 地址，去除用户名、密码、查询参数和片段，并检查端口。")
+        if p.provider == "fastgpt" and url.path.rstrip("/").endswith("/api"):
+            raise ProfileError("请填写 FastGPT 服务根地址，去掉结尾的 /api。")
         if p.provider != "dify" and url.path.rstrip("/").endswith("/api/v1"):
             raise ProfileError("请从服务地址末尾移除 /api/v1，工具会自动追加接口路径。")
     elif not offline:
@@ -272,15 +276,23 @@ def probe_connection(profile: Profile) -> str:
     p = profile.normalized()
     if p.provider in VECTOR_PROVIDERS:
         if not p.base_url or not p.dataset:
-            raise ProfileError("测试存储连接需要数据库地址和集合名称。")
-        if p.provider == "pgvector":
-            from .pgvector_store import PgVectorStore as Store
-        else:
-            from .qdrant_store import QdrantStore as Store
-        with closing(Store(p.target_config())) as store:
+            field = "索引名称" if p.provider in {"elasticsearch", "opensearch"} else "集合名称"
+            raise ProfileError(f"测试存储连接需要服务地址和{field}。")
+        from .vector_ingestion import create_store
+        with closing(create_store(p.provider, p.target_config())) as store:
             return store.probe()
     if not p.base_url or not p.api_key or p.api_key == "replace_with_your_api_key":
         raise ProfileError("测试连接需要服务地址和有效的知识库 API Key。")
+    if p.provider == "fastgpt":
+        if not p.dataset:
+            from .desktop_discovery import list_targets
+            list_targets(p, page_size=1)
+            return "已读取 FastGPT 知识库列表。"
+        data = read_profile_json(p, "/api/core/dataset/detail", {"id": p.dataset})
+        if (isinstance(data, dict) and data.get("code") == 200 and isinstance(data.get("data"), dict)
+                and data["data"].get("_id") == p.dataset):
+            return "已连接 FastGPT，目标知识库可读取。"
+        raise ProfileError("请核对 FastGPT 知识库 ID 与访问权限。")
     params = {}
     if p.provider == "ragflow":
         route = "/api/v1/datasets"
@@ -319,7 +331,7 @@ def probe_embedding(profile: Profile) -> int:
 
     p = profile.normalized()
     if p.provider not in VECTOR_PROVIDERS:
-        raise ProfileError("请选择 PostgreSQL / pgvector 或 Qdrant。")
+        raise ProfileError("请先选择直连的存储服务。")
     # Credentials for the store are never passed to the model service.
     if not p.embedding_url or not p.model:
         raise ProfileError("请填写嵌入服务地址和模型名称，再发送测试文本。")
@@ -328,11 +340,13 @@ def probe_embedding(profile: Profile) -> int:
         return len(client.embed(["连接测试"])[0])
 
 
-def read_profile_json(p: Profile, route: str, params: dict) -> dict:
+def read_profile_json(p: Profile, route: str, params: dict, *, post=False) -> dict:
     """Read using only the credentials supplied for the selected platform."""
     headers = {"X-API-Key": p.api_key} if p.provider == "weknora" else {"Authorization": f"Bearer {p.api_key}"}
     try:
-        with requests.get(p.base_url + route, params=params, headers=headers, auth=explicit_headers, timeout=(4, 8),
+        request = requests.post if post else requests.get
+        arguments = {"json": params} if post else {"params": params}
+        with request(p.base_url + route, **arguments, headers=headers, auth=explicit_headers, timeout=(4, 8),
                           allow_redirects=False) as response:
             code = response.status_code
             if code == 401:

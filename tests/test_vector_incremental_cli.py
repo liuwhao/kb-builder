@@ -1,6 +1,6 @@
 """End-to-end chunk reuse with a loopback embedding API and disposable real databases.
 
-Set KB_TEST_PGVECTOR_URL and/or KB_TEST_QDRANT_URL to run. Set KB_TEST_VECTOR_EXE
+Set KB_TEST_<PROVIDER>_URL for each disposable store. Set KB_TEST_VECTOR_EXE
 to exercise a frozen executable instead of the source CLI.
 """
 
@@ -49,6 +49,17 @@ class IncrementalCliTests(unittest.TestCase):
             store = QdrantStore(KnowledgeAPIConfig(url, key, target))
             self.addCleanup(store.close)
             self.addCleanup(store._call, "DELETE", store._route(target), allow=(404,))
+        elif provider in {"elasticsearch", "opensearch", "chroma", "milvus"}:
+            from ragflow_kb_builder.vector_ingestion import create_store
+            store = create_store(provider, KnowledgeAPIConfig(url, key, target))
+            self.addCleanup(store.close)
+            if provider == "milvus":
+                self.addCleanup(store.call, "collections/drop", {})
+            elif provider == "chroma":
+                self.addCleanup(store.request, "DELETE", store.collections + "/" + target, missing=True)
+            else:
+                self.addCleanup(store.request, "DELETE", "/" + target, missing=True)
+            self.assertTrue(store.probe())
         else:
             import psycopg
             def clean_pg():
@@ -76,7 +87,8 @@ class IncrementalCliTests(unittest.TestCase):
             config_path = base / "settings.yaml"
             config_path.write_text(yaml.safe_dump(config), encoding="utf-8")
             env = {k: v for k, v in os.environ.items() if not k.startswith(
-                ("KB_BUILDER_", "PGVECTOR_", "QDRANT_", "EMBEDDING_", "RAGFLOW_", "DIFY_", "WEKNORA_"))}
+                ("KB_BUILDER_", "PGVECTOR_", "QDRANT_", "EMBEDDING_", "RAGFLOW_", "DIFY_", "WEKNORA_",
+                 "ELASTICSEARCH_", "OPENSEARCH_", "CHROMA_", "MILVUS_", "FASTGPT_"))}
             env.update({provider.upper() + "_API_KEY": key, "PYTHONIOENCODING": "utf-8", "NO_PROXY": "127.0.0.1,localhost"})
             exe = os.environ.get("KB_TEST_VECTOR_EXE") or os.environ.get("KB_TEST_CLI_EXE")
             entry = [str(Path(exe).resolve())] if exe else [sys.executable, str(ROOT / "build_kb.py")]
@@ -112,3 +124,19 @@ class IncrementalCliTests(unittest.TestCase):
     @unittest.skipUnless(os.environ.get("KB_TEST_QDRANT_URL"), "requires disposable Qdrant")
     def test_qdrant(self):
         self.run_backend("qdrant", os.environ["KB_TEST_QDRANT_URL"], os.environ.get("KB_TEST_QDRANT_KEY", ""))
+
+    @unittest.skipUnless(os.environ.get("KB_TEST_ELASTICSEARCH_URL"), "requires disposable elasticsearch")
+    def test_elasticsearch(self):
+        self.run_backend("elasticsearch", os.environ["KB_TEST_ELASTICSEARCH_URL"], os.environ.get("KB_TEST_ELASTICSEARCH_KEY", ""))
+
+    @unittest.skipUnless(os.environ.get("KB_TEST_OPENSEARCH_URL"), "requires disposable opensearch")
+    def test_opensearch(self):
+        self.run_backend("opensearch", os.environ["KB_TEST_OPENSEARCH_URL"], os.environ.get("KB_TEST_OPENSEARCH_KEY", ""))
+
+    @unittest.skipUnless(os.environ.get("KB_TEST_CHROMA_URL"), "requires disposable chroma")
+    def test_chroma(self):
+        self.run_backend("chroma", os.environ["KB_TEST_CHROMA_URL"], os.environ.get("KB_TEST_CHROMA_KEY", ""))
+
+    @unittest.skipUnless(os.environ.get("KB_TEST_MILVUS_URL"), "requires disposable milvus")
+    def test_milvus(self):
+        self.run_backend("milvus", os.environ["KB_TEST_MILVUS_URL"], os.environ.get("KB_TEST_MILVUS_KEY", ""))

@@ -20,11 +20,22 @@ def list_targets(profile: Profile, page: int = 1, page_size: int = 25) -> tuple[
     if type(page_size) is not int or type(page) is not int or not 1 <= page_size <= 100 or page < 1:
         raise ValueError("无效的分页参数")
     route, params = {
+        "fastgpt": ("/api/core/dataset/listV2", {"pageNum": page, "pageSize": page_size}),
         "ragflow": ("/api/v1/datasets", {"page": page, "page_size": page_size}),
         "dify": ("/datasets", {"page": page, "limit": page_size}),
         "weknora": ("/api/v1/knowledge-bases", {"page": page, "page_size": page_size}),
     }[p.provider]
-    data = read_profile_json(p, route, params)
+    if p.provider == "fastgpt":
+        data = read_profile_json(p, route, params, post=True)
+        body = data.get("data") if isinstance(data, dict) and data.get("code") == 200 else None
+        if not isinstance(body, dict) or not isinstance(body.get("list"), list):
+            raise ProfileError("FastGPT 未返回知识库列表，请核对服务地址和系统 API 密钥。")
+        data = {"total": body.get("total"), "data": [
+            dict(row, id=row.get("_id")) if isinstance(row, dict) and row.get("type") == "dataset" else None
+            for row in body["list"]
+        ]}
+    else:
+        data = read_profile_json(p, route, params)
     if not isinstance(data, dict) or not isinstance(data.get("data"), list):
         raise ProfileError("服务未返回知识库列表，请检查 API 地址和密钥的读取权限。")
     if data.get("success") is False or str(data.get("code", 0)) not in {"0", "200"}:

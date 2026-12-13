@@ -277,14 +277,77 @@ class WeKnoraProvider(DocumentProvider):
         return results
 
 
+class FastGPTProvider(DocumentProvider):
+    label = "FastGPT"
+    in_progress = frozenset({"training"})
+    failed = frozenset({"failed", "paused"})
+
+    def __init__(self, config, logger):
+        super().__init__(config, logger)
+        self.session.headers["Authorization"] = f"Bearer {self.api_key}"
+
+    @staticmethod
+    def _data(payload, *, upload=False):
+        if payload.get("code") != 200 or not isinstance(payload.get("data"), dict):
+            error = UploadOutcomeUnknown if upload else ProviderError
+            raise error("FastGPT 未确认操作，请核对系统 API 密钥、知识库权限与处理额度。")
+        return payload["data"]
+
+    def upload(self, path, dataset_id):
+        settings = {"datasetId": dataset_id, "trainingType": "chunk"}
+        payload = self._post_file("api/core/dataset/collection/create/localFile", path,
+                                  data={"data": json.dumps(settings)})
+        document = self._data(payload, upload=True).get("collectionId")
+        if not isinstance(document, str) or not document:
+            raise UploadOutcomeUnknown("FastGPT 未返回集合 ID，请先检查远端是否已收到文件。")
+        return {"document_id": document}
+
+    def _status(self, ticket, dataset_id, timeout):
+        info = self._data(self._request("GET", "api/core/dataset/collection/detail",
+                                       params={"id": ticket["document_id"]}, timeout=timeout))
+        if info.get("_id") != ticket["document_id"] or info.get("datasetId") != dataset_id:
+            raise ProviderError("FastGPT 返回的集合与目标知识库不匹配。")
+        if info.get("pausedStatus"):
+            return "paused", "知识库处理已暂停，请检查配额。"
+        if info.get("hasError") or info.get("finalErrorAmount") or info.get("errorCount"):
+            return "failed", "部分分块处理失败，请在 FastGPT 查看错误。"
+        if type(info.get("trainingAmount")) is not int or type(info.get("indexAmount")) is not int:
+            raise ProviderError("FastGPT 未提供有效的处理进度。")
+        if info["trainingAmount"] or info.get("activeTrainingAmount"):
+            return "training", ""
+        if info["indexAmount"] <= 0:
+            return "failed", "文档未生成可检索的索引。"
+        return "completed", ""
+
+    def retrieve(self, dataset_id, question, top_k):
+        # FastGPT limits tokens, while the workbench requests a number of passages.
+        data = self._data(self._request("POST", "api/core/dataset/searchTest", json={
+            "datasetId": dataset_id, "text": question, "limit": min(20000, max(1500, 800 * top_k)),
+        }))
+        hits = []
+        for row in _hits(data, "list", top_k):
+            if row.get("datasetId", dataset_id) != dataset_id:
+                raise ProviderError("FastGPT 返回的片段不属于目标知识库。")
+            score = row.get("score")
+            if isinstance(score, list):
+                score = score[0].get("value") if score and isinstance(score[0], dict) else None
+            content = "\n".join(part for part in (row.get("q"), row.get("a")) if isinstance(part, str) and part)
+            if not content:
+                raise ProviderError("FastGPT 返回的片段缺少正文。")
+            hits.append(_evidence(content, score, row.get("collectionId"), row.get("sourceName"), row.get("_id")))
+        return hits
+
+
+DOCUMENT_PROVIDERS = {"dify": DifyProvider, "weknora": WeKnoraProvider, "fastgpt": FastGPTProvider}
+
+
 def create_provider(config: AppConfig, logger: logging.Logger) -> DocumentProvider | VectorProvider:
     if config.provider in VECTOR_PROVIDERS:
         from .vector_ingestion import VectorProvider
 
         return VectorProvider(config.provider, getattr(config, config.provider), config.embedding, logger)
-    providers = {"dify": DifyProvider, "weknora": WeKnoraProvider}
     try:
-        factory = providers[config.provider]
+        factory = DOCUMENT_PROVIDERS[config.provider]
     except KeyError:
         raise ProviderError(f"不支持的文档 API 类型 {config.provider!r}") from None
     return factory(config, logger)

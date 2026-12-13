@@ -1,5 +1,25 @@
-# ragflow / dify / weknora / pgvector / qdrant
+# ragflow / dify / weknora / fastgpt / pgvector / qdrant / elasticsearch / opensearch / milvus / chroma
 provider: ragflow
+
+fastgpt:
+  base_url: "http://localhost:3000"
+  dataset_id: ""
+
+elasticsearch:
+  base_url: "http://localhost:9200"
+  dataset_id: "knowledge"
+
+opensearch:
+  base_url: "http://localhost:9200"
+  dataset_id: "knowledge"
+
+milvus:
+  base_url: "http://localhost:19530"
+  dataset_id: "knowledge"
+
+chroma:
+  base_url: "http://localhost:8000"
+  dataset_id: "knowledge"
 
 pgvector:
   base_url: "postgresql://postgres@localhost:5432/postgres"

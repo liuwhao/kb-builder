@@ -10,6 +10,8 @@ import threading
 from collections.abc import Callable
 from pathlib import Path
 
+from .config import PROVIDER_NAMES
+
 
 def desktop_project(project_root: Path) -> Path:
     if not getattr(sys, "frozen", False):
@@ -54,7 +56,8 @@ def _spawn_cli(
     env = dict(os.environ)
     if connection_env is not None:
         # A manually selected server must not inherit credentials from a different deployment.
-        env = {k: v for k, v in env.items() if not k.upper().startswith(("RAGFLOW_", "DIFY_", "WEKNORA_", "PGVECTOR_", "QDRANT_", "EMBEDDING_"))}
+        prefixes = tuple(name.upper() + "_" for name in (*PROVIDER_NAMES, "embedding"))
+        env = {k: v for k, v in env.items() if not k.upper().startswith(prefixes)}
         env.update(connection_env)
     env.update(KB_BUILDER_DESKTOP_JOB="1", PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1")
     return subprocess.Popen(

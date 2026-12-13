@@ -65,7 +65,7 @@ def _resolve_config_path(config_arg: str) -> Path:
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="KB Builder · 文档批量入库与检索（RAGFlow、Dify、WeKnora、PostgreSQL、Qdrant）")
+    parser = argparse.ArgumentParser(description="KB Builder · 文档批量入库与检索")
     parser.add_argument("--version", action="version", version=f"KB Builder {__version__}")
     parser.add_argument("--source-manifest", type=Path, help=argparse.SUPPRESS)
     desktop = parser.add_mutually_exclusive_group()
@@ -76,7 +76,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--input_dir", "--input-dir", type=str, default=None, help="Raw input directory.")
     parser.add_argument("--config", type=str, default="./config.yaml", help="Path to config.yaml.")
     parser.add_argument("--dry_run", "--dry-run", action="store_true", help="只运行本地预处理和报告")
-    parser.add_argument("--rebuild", action="store_true", help="直连向量库重新计算全部选中片段，Dify 和 WeKnora 重新提交，RAGFlow 按配置处理重名")
+    parser.add_argument("--rebuild", action="store_true", help="直连向量库重新计算全部选中片段，Dify、WeKnora 和 FastGPT 重新提交，RAGFlow 按配置处理重名")
     parser.add_argument("--skip_preprocess", "--skip-preprocess", action="store_true", help="直接读取已处理目录")
     parser.add_argument("--parse_batch_size", "--parse-batch-size", type=int, help="每批触发 RAGFlow 解析的文档数")
     poll = parser.add_mutually_exclusive_group()

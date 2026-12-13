@@ -155,7 +155,7 @@ def compare_sources(items, profile, *, home=None, settings=None, options=None, c
 def _published(row, provider):
     upload = row.get("upload_status")
     # RAGFlow skips by filename; such a receipt cannot establish this source's content.
-    verified = upload == "uploaded" or (provider in {"dify", "weknora"} and upload in {"resumed", "skipped_duplicate"})
+    verified = upload == "uploaded" or (provider in {"dify", "weknora", "fastgpt"} and upload in {"resumed", "skipped_duplicate"})
     return (verified and str(row.get("parse_status", "")).upper() == "DONE" and bool(row.get("document_id"))
             and row.get("status") == "processed" and not row.get("error_message"))
 

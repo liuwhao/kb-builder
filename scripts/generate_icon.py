@@ -15,32 +15,25 @@ def render(size):
     scale = size * 8 / 64
     image = Image.new("RGBA", (size * 8, size * 8))
     draw = ImageDraw.Draw(image)
-    ink = "#45253B"
+    def box(coords, radius, fill):
+        draw.rounded_rectangle(tuple(round(x * scale) for x in coords), round(radius * scale), fill=fill)
 
     def shape(points, fill):
-        points = [(round(x * scale), round(y * scale)) for x, y in points]
-        draw.polygon(points, fill=fill)
+        draw.polygon([(round(x * scale), round(y * scale)) for x, y in points], fill=fill)
 
-    # Three bound edges rise from left to right, retaining the silhouette of the original mark.
-    for y, face, edge, heel in (
-        (19, "#F2DFE9", "#A94571", "#79344F"),
-        (10, "#F8E9EF", "#EA8BAE", "#AF456F"),
-        (1, "#FFF8FA", "#D98CAA", "#9A4168"),
-    ):
-        profile = [(4, 22+y), (41, 6+y), (60, 14+y), (60, 21+y), (23, 38+y), (4, 30+y)]
-        shape(profile, edge)
-        shape([(4, 22+y), (23, 30+y), (23, 38+y), (4, 30+y)], heel)
-        shape([(4, 22+y), (41, 6+y), (60, 14+y), (23, 31+y)], face)
-        shape_outline = [(round(x*scale), round(v*scale)) for x, v in profile]
-        draw.line([*shape_outline, shape_outline[0]], fill=ink,
-                  width=max(1, round(scale*(1.8 if size <= 24 else 1.5))), joint="curve")
+    # Stagger the bound edges so the stack is legible in the 16 px title bar.
+    ink = "#582642"
+    box((3, 14, 53, 62), 6, ink)
+    box((5, 14, 51, 59), 4, "#BE5B78")
+    box((9, 8, 57, 56), 5, ink)
+    box((11, 10, 55, 53), 4, "#F2B2B8")
+    box((15, 2, 61, 50), 5, ink)
+    box((17, 4, 59, 48), 4, "#FFFAF6")
+    shape([(40, 3), (52, 3), (52, 27), (46, 22), (40, 27)], "#A83253")
+    if size >= 24:
+        box((23, 31, 50, 34), 1.5, "#694257")
+        box((23, 38, 42, 41), 1.5, "#AF8694")
 
-    # A bookmark crosses the top page and folds over its leading edge.
-    shape([(24, 17), (32, 13.5), (48, 20.4), (40, 24.1)], "#902D59")
-    shape([(40, 24.1), (48, 20.4), (48, 29.4), (44, 28.7), (40, 32.8)], "#AC3868")
-    if size >= 40:
-        shape([(12, 23.4), (22, 19.1), (23.8, 19.9), (13.8, 24.2)], "#B0849C")
-        shape([(16, 25.2), (22.8, 22.3), (24.4, 23), (17.6, 25.9)], "#CCADBD")
     return image.resize((size, size), Image.Resampling.LANCZOS)
 
 

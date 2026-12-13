@@ -104,7 +104,8 @@ def _connection_issues(profile: Profile, offline: bool) -> list[CheckIssue]:
         required = [("API 服务地址", profile.base_url), ("知识库 API Key", profile.api_key),
                     ("知识库名称" if profile.provider == "ragflow" else "知识库 ID", profile.dataset)]
         if profile.provider in VECTOR_PROVIDERS:
-            required = [("数据库地址", profile.base_url), ("集合名称", profile.dataset),
+            field = "索引名称" if profile.provider in {"elasticsearch", "opensearch"} else "集合名称"
+            required = [("数据库地址", profile.base_url), (field, profile.dataset),
                         ("嵌入服务地址", profile.embedding_url), ("嵌入模型", profile.model)]
         if profile.provider == "ragflow":
             required.append(("嵌入模型", profile.model))

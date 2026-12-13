@@ -91,17 +91,30 @@ class EmbeddingClient:
         self.session.close()
 
 
+def create_store(provider: str, target: KnowledgeAPIConfig):
+    if provider == "qdrant":
+        from .qdrant_store import QdrantStore
+        return QdrantStore(target)
+    if provider == "pgvector":
+        from .pgvector_store import PgVectorStore
+        return PgVectorStore(target)
+    if provider in {"elasticsearch", "opensearch"}:
+        from .search_store import SearchStore
+        return SearchStore(target, provider)
+    if provider == "chroma":
+        from .chroma_store import ChromaStore
+        return ChromaStore(target)
+    if provider == "milvus":
+        from .milvus_store import MilvusStore
+        return MilvusStore(target)
+    raise ProviderError("请选择支持的向量存储服务。")
+
+
 class VectorProvider:
     def __init__(self, provider: str, target: KnowledgeAPIConfig, embedding: EmbeddingConfig, logger: logging.Logger):
-        if provider == "qdrant":
-            from .qdrant_store import QdrantStore as Store
-        elif provider == "pgvector":
-            from .pgvector_store import PgVectorStore as Store
-        else:
-            raise ProviderError("请选择 Qdrant 或 pgvector。")
         self.embedding = EmbeddingClient(embedding)
         try:
-            self.store = Store(target)
+            self.store = create_store(provider, target)
         except Exception:
             self.embedding.close()
             raise

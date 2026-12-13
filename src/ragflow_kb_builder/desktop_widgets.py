@@ -11,14 +11,14 @@ from .app_identity import inherit_dialog_icons
 from .desktop_theme import empty_folder, install_controls, symbol
 
 WHITE = "#ffffff"
-INK = "#241b24"
-MUTED = "#645b65"
-EDGE = "#ded8de"
-MIST = "#f6f4f6"
-PLUM = "#30202e"
-BERRY = "#902d59"
-BLUSH = "#f6e6ed"
-SOFT = "#dbc9d6"
+INK = "#24222B"
+MUTED = "#615F6A"
+EDGE = "#DDDCE2"
+MIST = "#F7F7F9"
+PLUM = "#282532"
+BERRY = "#873454"
+BLUSH = "#F5E9EE"
+SOFT = "#E1DCE5"
 FONT = "Microsoft YaHei UI" if sys.platform == "win32" else "TkDefaultFont"
 MONO = "Consolas" if sys.platform == "win32" else "TkFixedFont"
 

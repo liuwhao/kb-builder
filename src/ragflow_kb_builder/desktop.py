@@ -146,7 +146,7 @@ class Workbench:
                     self.root.after_cancel(timer)
 
     def _shell(self):
-        top = tk.Frame(self.root, bg=PLUM, padx=14, pady=7)
+        top = tk.Frame(self.root, bg=PLUM, padx=17, pady=6)
         top.pack(fill="x")
         top.columnconfigure(2, weight=1)
         brand = tk.Frame(top, bg=PLUM)
@@ -261,7 +261,7 @@ class Workbench:
             self.log = None
         head = tk.Frame(self.header, bg=WHITE)
         head.pack(fill="x")
-        text(head, ("本批次资料", "知识库连接", "运行批次")[self.step], 21, bold=True).pack(side="left")
+        text(head, ("本批次资料", "知识库连接", "运行批次")[self.step], 17, bold=True).pack(side="left")
         if self.step == 0 and self.sources.items:
             items = self.sources.items
             types = len({Path(item.name).suffix.casefold() for item in items})
@@ -376,9 +376,9 @@ class Workbench:
         listing = tk.Frame(left, bg=WHITE, highlightbackground=EDGE, highlightthickness=1)
         listing.pack(fill="both", expand=True)
         number = tk.Frame(listing, bg=WHITE, padx=10, pady=7)
-        number.pack(fill="x")
-        text(number, "资料清单", 11, bold=True).pack(side="left")
         if count:
+            number.pack(fill="x")
+            text(number, "资料清单", 10, bold=True).pack(side="left")
             self.source_search = ttk.Entry(number, textvariable=self.source_query, width=16)
             self.source_search.pack(side="right")
             text(number, "筛选资料", 9, color=MUTED).pack(side="right", padx=(3, 5))
@@ -438,17 +438,18 @@ class Workbench:
             center = tk.Frame(pane, bg=MIST)
             center.place(relx=.5, rely=.5, anchor="center")
             empty_art(center).pack()
-            text(center, "资料清单为空", 13, bold=True, bg=MIST).pack(pady=(7, 3))
             self.drop_target = pane
             native = self._register_drop(pane, "highlightbackground")
-            hint = "将文件或文件夹拖到这里，或点击选择文件。" if native else "在这里点击选择文件，或载入示例试跑一次。"
+            title = "拖入文件或文件夹" if native else "点击选择文件"
+            text(center, title, 13, bold=True, bg=MIST).pack(pady=(8, 5))
+            hint = "也可以点击这里选择文件" if native else "或从上方添加文件夹、粘贴文本"
             text(center, hint, 10, color=MUTED, bg=MIST).pack()
             for widget in [pane, center, *center.winfo_children()]:
                 widget.configure(cursor="hand2")
                 widget.bind("<Button-1>", lambda _e: self.choose_files() if not self.busy else None)
         info = tk.Frame(left, bg=WHITE)
         info.pack(fill="x", pady=(5, 3))
-        note = self.notification or ("可按 Ctrl+F 筛选名称或位置。" if count else "支持 Word、Excel、CSV、PDF、PowerPoint、Markdown 和文本。")
+        note = self.notification or ("可按 Ctrl+F 筛选名称或位置。" if count else "Word、Excel、CSV、PDF、PowerPoint、Markdown、TXT")
         if count and self.drop_format:
             note = "拖放可追加资料   ·   " + note
         text(info, note, 9, color=MUTED).pack(side="left")
@@ -890,7 +891,7 @@ class Workbench:
         modes.pack(fill="x")
         for i, (value, name, caption) in enumerate([
             (True, "离线打包", "本地生成文档包和报告"),
-            (False, "正式入库", "生成嵌入并写入向量集合" if self.provider in VECTOR_PROVIDERS else "上传至平台并等待解析")
+            (False, "正式入库", "生成向量并写入目标存储" if self.provider in VECTOR_PROVIDERS else "上传至平台并等待解析")
         ]):
             modes.columnconfigure(i, weight=1, uniform="mode")
             card_bg = "#fcf4f8" if value == self.offline.get() else WHITE

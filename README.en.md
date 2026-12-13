@@ -2,13 +2,17 @@
 
 [简体中文](README.md) · **English**　 |　[Supported targets](#supported-targets) · [Verification](#verification) · [Contributing](CONTRIBUTING.md)
 
-KB Builder imports a folder of documents into RAGFlow, Dify Classic, WeKnora, PostgreSQL with pgvector, or Qdrant. It started as a batch parser for RAGFlow. The desktop workbench and Python CLI now share the same preparation pipeline.
+KB Builder imports local files into RAGFlow, Dify Classic, WeKnora or FastGPT. For direct ingestion it chunks documents locally and writes to PostgreSQL with pgvector, Qdrant, Elasticsearch, OpenSearch, Milvus or ChromaDB. The workbench and CLI share the same preparation pipeline.
 
 A single workbook can contain both inventory rows and written instructions. KB Builder prepares each sheet separately, records its source, and lets you inspect the result. After indexing, ask a question with a known source to see whether the expected document actually appears in the retrieved passages.
 
+FastGPT, Elasticsearch, OpenSearch, Milvus and ChromaDB are available in this source tree. The v0.9.2 downloads below predate these additions. See [verification](#verification) for test coverage.
+
 ## Try the offline example
 
-**On Windows**, install Python 3.10 or later with Tk support, extract the source archive, then double-click **[start-demo.cmd](start-demo.cmd)**. The first launch requires internet access to install dependencies. The workbench opens with four sound-archive files. Click **跳过连接，离线打包** (skip connection), then **开始离线打包** (build the local bundle). [Download the v0.9.2 source archive](https://github.com/liuwhao/kb-builder/releases/download/v0.9.2/kb-builder-v0.9.2-source.zip)
+Use [`start.cmd`](start.cmd) on Windows to open an empty workbench for your own files.
+
+**For the Windows demo**, install Python 3.10 or later with Tk support, extract the source archive, then double-click **[start-demo.cmd](start-demo.cmd)**. The first launch requires internet access to install dependencies. The workbench opens with four sound-archive files. Click **跳过连接，离线打包** (skip connection), then **开始离线打包** (build the local bundle). [Download the v0.9.2 source archive](https://github.com/liuwhao/kb-builder/releases/download/v0.9.2/kb-builder-v0.9.2-source.zip)
 
 **To inspect the report**, extract the demo archive and open `preprocess_report.html` in your browser. No Python installation is required. [Download the v0.9.2 offline demo](https://github.com/liuwhao/kb-builder/releases/download/v0.9.2/kb-builder-v0.9.2-demo.zip)
 
@@ -38,11 +42,16 @@ The same directory contains `documents.zip` with the five artifacts and their re
 | RAGFlow | A service URL, an API key, a dataset name, and a configured embedding model | Reuses or creates a dataset, applies document-level parser settings, starts batch parsing, polls status, and retrieves passages |
 | Dify Classic | An existing classic knowledge base with high-quality indexing and a knowledge-base API key | Uploads documents, stores indexing receipts, polls each batch, and retrieves from the selected dataset |
 | WeKnora | A document knowledge base and an API key with ingest and retrieval access | Uploads files, follows parsing and post-processing, and runs hybrid search |
+| FastGPT | A standard dataset and a system API key | Lists datasets, uploads local files, checks training progress and retrieves passages |
+| Elasticsearch | Index creation and script access, plus an embeddings endpoint | Replaces all nested chunks in a single document write and ranks them by cosine similarity |
+| OpenSearch | The k-NN plugin and an embeddings endpoint | Stores nested vectors and ranks passages with a scoring script |
+| Milvus | REST v2, the default database and an embeddings endpoint | Publishes a revision after all chunk batches succeed |
+| ChromaDB | Self-hosted HTTP v2, default tenant and database, and an embeddings endpoint | Creates a cosine collection, reuses embeddings and returns source passages |
 | PostgreSQL + pgvector | A writable database with the `vector` extension and an embeddings endpoint | Extracts and chunks text, publishes each document in a transaction, and searches by cosine distance |
 | Qdrant | A Qdrant service with collection access and an embeddings endpoint | Writes versioned chunks, publishes the current document revision, and returns source-linked hits |
 | LangChain / LlamaIndex | A generated ZIP and the corresponding optional Python library | Reads the bundle as native `Document` objects. Your application then handles chunking, embedding, and indexing |
 
-RAGFlow defaults to the 0.x API. Set `ragflow.api_version: "1.0"` when using the supported 1.0 built-in parser configuration. Dify Classic and WeKnora use the parsing and indexing settings on their respective servers. Other applications can consume the bundle directly. [Dify / WeKnora configuration (Chinese)](docs/providers.md) · [Framework reader examples](docs/frameworks.md)
+RAGFlow defaults to the 0.x API. Set `ragflow.api_version: "1.0"` when using the supported 1.0 built-in parser configuration. Dify Classic, WeKnora and FastGPT use the parsing and indexing settings on their respective servers. Other applications can consume the bundle directly. [Dify / WeKnora / FastGPT configuration (Chinese)](docs/providers.md) · [Framework reader examples](docs/frameworks.md)
 
 ## Import your own documents
 
@@ -68,7 +77,7 @@ python build_kb.py --config config.yaml --dry-run
 python build_kb.py --config config.yaml --provider ragflow --wait
 ```
 
-Use `dify`, `weknora`, `pgvector`, or `qdrant` to select another target. Direct vector backends also need the `embedding` section in the configuration. To evaluate retrieval after indexing, add labeled questions under `retrieval_test` and run with `--wait --retrieval-test`. [Configuration template](config.yaml.example) · [Environment template](.env.example) · [Evaluation examples](docs/evaluation.md)
+Use `--provider elasticsearch` for Elasticsearch. Run `python build_kb.py --help` to see all supported targets. Direct vector backends also need the `embedding` section in the configuration. To evaluate retrieval after indexing, add labeled questions under `retrieval_test` and run with `--wait --retrieval-test`. [Configuration template](config.yaml.example) · [Environment template](.env.example) · [Evaluation examples](docs/evaluation.md)
 
 ## What to inspect after a run
 
@@ -79,7 +88,7 @@ Once the demo has been indexed on a target, try the question **归还录音设�
 | What exactly would my vector store receive? | **直连分块预览** previews up to eight actual chunks per prepared artifact and reports the total count. It uses the same chunker as direct ingestion. [Excel chunk preview](docs/vector-chunks.png) |
 | Which sources need attention? | **对比入库变更** compares the current queue against locally confirmed publications for the chosen target. Save all new and changed items as a separate project. [Source comparison](docs/source-changes.png) |
 | Did my question retrieve the right document? | **试查知识库** returns ranked passages, scores, and sources. The CLI writes per-question evidence and aggregate Hit@k and MRR@k to `reports/retrieval_report.json` for labeled questions. [Scoring details](docs/evaluation.md) |
-| Can I resume after an interrupted upload? | Dify and WeKnora keep confirmed receipts in `reports/receipts.sqlite3`. If the server might have received an upload but no document ID was returned, inspect the remote knowledge base before resubmitting. [Failure and recovery examples](docs/providers.md) |
+| Can I resume after an interrupted upload? | Dify, WeKnora and FastGPT keep confirmed receipts in `reports/receipts.sqlite3`. If the server might have received an upload but no document ID was returned, inspect the remote knowledge base before resubmitting. [Failure and recovery examples](docs/providers.md) |
 
 The CLI writes HTML, JSON, and XLSX reports. Reuse `--skip-preprocess` for already prepared artifacts. RAGFlow checks remote filenames for duplicates. With `--rebuild`, its configured `overwrite` strategy deletes an existing document of the same name first. Direct vector stores reuse unchanged chunks for the same source and model configuration, or re-embed all selected chunks with `--rebuild`. Separate the output directories when retaining several CLI runs. [Sample HTML report](docs/report-preview.png) · [Three-chunk incremental update](docs/vector-stores.md#用三段文档验证重复入库)
 
@@ -95,7 +104,7 @@ python scripts/benchmark_local.py
 | Scope | Evidence |
 | --- | --- |
 | Managed knowledge APIs | Loopback HTTP services and recorded response shapes exercise multipart upload, polling, partial failure, and retrieval. Check one document on your deployment to validate its version, permissions, and parser settings. [RAGFlow CLI test](tests/test_ragflow_cli.py) · [Dify / WeKnora adapter tests](tests/test_providers.py) |
-| Direct vector stores | Optional database tests use real pgvector and Qdrant services and a deterministic local embedding fixture. A three-chunk document yields three new chunks on first import, one new and two reused after a controlled edit, and three reused on an unchanged import. A separate smoke check used a real embedding model with two English documents. [Incremental CLI test](tests/test_vector_incremental_cli.py) · [Database and model verification](docs/vector-stores.md) |
+| Direct vector stores | The six-step CLI test has run against pgvector, Qdrant, Elasticsearch, OpenSearch and ChromaDB using deterministic local embeddings. Milvus has [mock service tests](tests/test_additional_stores.py) and an optional live test. A three-chunk document yields three new chunks on first import, one new and two reused after a controlled edit, and three reused on an unchanged import. A separate smoke check used a real embedding model with two English documents. [Incremental CLI test](tests/test_vector_incremental_cli.py) · [Database and model verification](docs/vector-stores.md) |
 | Local pipeline and desktop | The benchmark creates 1,000 Markdown files and 100 CSVs, times local preparation, ZIP export, and report writing, then verifies the exported content. Tk tests drive the actual workbench controls. The configured CI matrix includes Windows and Ubuntu. [Benchmark script](scripts/benchmark_local.py) · [Desktop tests](tests/test_desktop_workbench.py) · [Workflow](.github/workflows/check.yml) |
 
 ## Build the Windows executable

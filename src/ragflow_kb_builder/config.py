@@ -18,8 +18,8 @@ class ConfigError(RuntimeError):
     """Raised for invalid or missing configuration."""
 
 
-VECTOR_PROVIDERS = ("pgvector", "qdrant")
-PROVIDER_NAMES = ("ragflow", "dify", "weknora", *VECTOR_PROVIDERS)
+VECTOR_PROVIDERS = ("pgvector", "qdrant", "elasticsearch", "opensearch", "milvus", "chroma")
+PROVIDER_NAMES = ("ragflow", "dify", "weknora", "fastgpt", *VECTOR_PROVIDERS)
 
 DEFAULT_CONFIG: dict[str, Any] = {
     "provider": "ragflow",
@@ -27,6 +27,11 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "dify": {"base_url": "https://api.dify.ai/v1", "api_key": "", "dataset_id": ""},
     "weknora": {"base_url": "http://localhost:8080", "api_key": "", "dataset_id": ""},
     "pgvector": {"base_url": "postgresql://postgres@localhost:5432/postgres", "api_key": "", "dataset_id": "knowledge"},
+    "fastgpt": {"base_url": "http://localhost:3000", "api_key": "", "dataset_id": ""},
+    "elasticsearch": {"base_url": "http://localhost:9200", "api_key": "", "dataset_id": "knowledge"},
+    "opensearch": {"base_url": "http://localhost:9200", "api_key": "", "dataset_id": "knowledge"},
+    "milvus": {"base_url": "http://localhost:19530", "api_key": "", "dataset_id": "knowledge"},
+    "chroma": {"base_url": "http://localhost:8000", "api_key": "", "dataset_id": "knowledge"},
     "qdrant": {"base_url": "http://localhost:6333", "api_key": "", "dataset_id": "knowledge"},
     "embedding": {"base_url": "http://localhost:11434/v1", "model": "bge-m3", "api_key": ""},
     "ragflow": {
@@ -154,6 +159,12 @@ def validate_vector_target(provider: str, target: KnowledgeAPIConfig, embedding:
     validate_vector_url(embedding.base_url)
     if not isinstance(target.dataset_id, str) or not re.fullmatch(r"[\w-]{1,128}", target.dataset_id):
         raise ConfigError("集合名称可使用 1 至 128 个字母、汉字、数字、下划线或短横线。")
+    if provider in {"elasticsearch", "opensearch"} and not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", target.dataset_id):
+        raise ConfigError("索引名请以小写英文字母或数字开头，仅使用小写字母、数字、短横线和下划线。")
+    if provider == "milvus" and not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", target.dataset_id):
+        raise ConfigError("Milvus 集合名请以英文字母或下划线开头，仅使用英文字母、数字和下划线。")
+    if provider == "chroma" and not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{1,126}[a-zA-Z0-9]", target.dataset_id):
+        raise ConfigError("ChromaDB 集合名至少 3 个字符，以英文字母或数字开头和结尾，中间可以用短横线和下划线。")
     if (not isinstance(embedding.model, str) or not embedding.model.strip() or
             any(ord(c) < 32 or ord(c) == 127 for c in embedding.model)):
         raise ConfigError("请填写嵌入服务中可用的模型名称。")
@@ -161,7 +172,7 @@ def validate_vector_target(provider: str, target: KnowledgeAPIConfig, embedding:
         if not isinstance(key, str) or any(ord(c) < 32 for c in key):
             raise ConfigError("数据库凭据和嵌入密钥须为单行文本。")
     http_keys = [embedding.api_key]
-    if provider == "qdrant":
+    if provider != "pgvector":
         http_keys.append(target.api_key)
     if any(not 33 <= ord(c) <= 126 for key in http_keys for c in key):
         raise ConfigError("HTTP API 密钥含空格或不支持的字符，请重新复制密钥。")
@@ -247,6 +258,11 @@ class AppConfig:
     scan: ScanConfig
     pgvector: KnowledgeAPIConfig
     qdrant: KnowledgeAPIConfig
+    fastgpt: KnowledgeAPIConfig
+    elasticsearch: KnowledgeAPIConfig
+    opensearch: KnowledgeAPIConfig
+    milvus: KnowledgeAPIConfig
+    chroma: KnowledgeAPIConfig
     embedding: EmbeddingConfig
 
 
@@ -366,6 +382,8 @@ def load_config(
     if str(data["ragflow"].get("api_version", "0.x")) not in ("0.x", "1.0"):
         raise ConfigError("ragflow.api_version must be '0.x' or '1.0'")
     data["ragflow"]["api_version"] = str(data["ragflow"].get("api_version", "0.x"))
+    if require_ragflow and provider == "fastgpt" and str(data[provider]["base_url"]).rstrip("/").endswith("/api"):
+        raise ConfigError("请填写 FastGPT 服务根地址，去掉结尾的 /api。")
     if require_ragflow and provider in VECTOR_PROVIDERS:
         validate_vector_target(provider, KnowledgeAPIConfig(**data[provider]), EmbeddingConfig(**data["embedding"]))
         if retrieval["top_k"] > 100:
@@ -406,6 +424,11 @@ def load_config(
         weknora=KnowledgeAPIConfig(**data["weknora"]),
         pgvector=KnowledgeAPIConfig(**data["pgvector"]),
         qdrant=KnowledgeAPIConfig(**data["qdrant"]),
+        fastgpt=KnowledgeAPIConfig(**data["fastgpt"]),
+        elasticsearch=KnowledgeAPIConfig(**data["elasticsearch"]),
+        opensearch=KnowledgeAPIConfig(**data["opensearch"]),
+        milvus=KnowledgeAPIConfig(**data["milvus"]),
+        chroma=KnowledgeAPIConfig(**data["chroma"]),
         embedding=EmbeddingConfig(**data["embedding"]),
         scan=ScanConfig(**data["scan"]),
     )

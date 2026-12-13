@@ -1,6 +1,6 @@
-# 接入 Dify 与 WeKnora
+# 接入 Dify、WeKnora 与 FastGPT
 
-这两个适配器都向已有知识库写入文档。先在目标平台完成模型配置，并用一份小文件确认该知识库可以正常生成可检索的分块。向量计算和存储由目标平台负责。批处理工具负责准备文件、提交上传和记录解析结果。
+工具会向已有知识库写入文档。先在目标平台完成模型配置，并用一份小文件确认该知识库可以正常生成可检索的分块。向量计算和存储由目标平台负责。批处理工具负责准备文件、提交上传和记录解析结果。
 
 ## Dify Classic Knowledge Base
 
@@ -30,6 +30,12 @@ WEKNORA_API_KEY=your-api-key
 
 适配器使用 `X-API-Key` 调用 `POST /api/v1/knowledge-bases/{id}/knowledge/file`。WeKnora 按知识库自己的分块与索引设置处理文件，适配器通过 `GET /api/v1/knowledge/{id}` 追踪状态。`finalizing` 表示后处理仍在运行，`completed` 才计为完成。 [上传接口与权限](https://github.com/Tencent/WeKnora/blob/main/website-docs/04-api/02-api-knowledge.md) · [文档解析状态机](https://github.com/Tencent/WeKnora/blob/main/website-docs/02-architecture/03-document-pipeline.md)
 
+## FastGPT 普通知识库
+
+在「平台连接」选择 FastGPT，填写服务根地址（例如 `http://localhost:3000`，不加 `/api`）和系统 API 密钥。「选择已有…」显示根目录中的普通知识库。若目标在文件夹内，可直接粘贴知识库 ID。先点「测试连接」确认读取权限，再用一份小文件检查上传和分块。
+
+命令行使用 `--provider fastgpt`，在 `.env` 中填写 `FASTGPT_BASE_URL`、`FASTGPT_DATASET_ID` 和 `FASTGPT_API_KEY`。工具以 `chunk` 模式上传，按返回的集合 ID 查询训练状态。暂停、训练出错或结束后索引数为零时，先检查平台的处理记录。已用本地模拟服务测试上传、续查和检索，部署时请核对[知识库 API](https://doc.fastgpt.io/openapi/dataset) 和[集合详情](https://doc.fastgpt.io/openapi/reference/dataset-collection/detail)。
+
 ## Excel 入库与检索抽检
 
 分类为表格的工作表会上传为独立的 XLSX，分类为文本的工作表会上传为 Markdown。Dify 经典知识库支持解析 XLSX，并受实例的单文件大小限制。WeKnora 的文档上传接口接受 XLSX，解析取决于部署时启用的引擎。预处理后的工作表用于内容检索，原工作簿中的样式、图表与宏等版面信息请从原件查看。 [Dify 本地文件](https://docs.dify.ai/en/self-host/use-dify/knowledge/create-knowledge/import-text-data/readme) · [WeKnora 文件类型及解析引擎](https://github.com/Tencent/WeKnora/blob/main/website-docs/02-architecture/03-document-pipeline.md)
@@ -49,4 +55,4 @@ WEKNORA_API_KEY=your-api-key
 | 上传连接中断或服务端 5xx | 根据文件名在目标知识库核对远端是否已接收。此时自动重发可能生成第二份文档。 |
 | 已提交，长期等待或索引报错 | 在平台控制台检查对应文档、解析任务、模型凭据和配额。获取状态遇到连接错误、429 或 5xx 时，工具会再次查询，连续三次失败后返回错误。 |
 
-两种适配器的接口测试均使用离线响应样本。它们检查了实际生成的 multipart 请求、鉴权头、回执字段、解析状态和失败分支。部署时应使用你的服务版本验证单文件入库和一次检索，再扩大批量规模。
+平台接口测试使用离线响应样本和本地模拟服务。它们检查了实际生成的 multipart 请求、鉴权头、回执字段、解析状态和失败分支。部署时应使用你的服务版本验证单文件入库和一次检索，再扩大批量规模。

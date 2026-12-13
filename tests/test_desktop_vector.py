@@ -15,7 +15,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from ragflow_kb_builder.desktop_connections import load_latest, store_target, target_id
-from ragflow_kb_builder.desktop_profiles import (ProfileError, can_remember_key, default_profile,
+from ragflow_kb_builder.desktop_profiles import (PROVIDER_LABELS, ProfileError, can_remember_key, default_profile,
                                                 probe_connection, probe_embedding, profile_environment, read_profile_file)
 from ragflow_kb_builder.desktop_search import check_search_profile, search_knowledge
 
@@ -188,6 +188,17 @@ class DirectFormTests(unittest.TestCase):
         combo.event_generate("<<ComboboxSelected>>")
         wait()
         self.assertEqual(app._selected_profile(), default_profile("qdrant"))
+        previous = "qdrant"
+        for name in ("elasticsearch", "opensearch", "milvus", "chroma", "fastgpt", "dify", "weknora"):
+            with self.subTest(provider=name):
+                app.fields["api_key"].set("previous-key")
+                combo = next(w for w in widgets(root) if isinstance(w, ttk.Combobox)
+                             and w.get() == PROVIDER_LABELS[previous])
+                combo.set(PROVIDER_LABELS[name])
+                combo.event_generate("<<ComboboxSelected>>")
+                wait()
+                self.assertEqual(app._selected_profile(), default_profile(name))
+                previous = name
 
     def test_explicit_provider_demo_launch_uses_new_credentials_and_real_sample_files(self):
         try:

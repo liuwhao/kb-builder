@@ -2,11 +2,15 @@
 
 **简体中文** · [English](README.en.md)　 |　[支持的目标](#选择目标) · [验证与复现](#验证与复现) · [参与贡献](CONTRIBUTING.md)
 
-KB Builder 把本地文件夹变成可以追溯来源的知识库。它最早用来批量触发 RAGFlow 解析，现在也支持 Dify Classic、WeKnora、PostgreSQL（pgvector）和 Qdrant。团队可以用桌面工作台检查每份资料，定时任务可以用同一条命令行流程入库。
+KB Builder 把本地文件夹变成可以追溯来源的知识库。可以让 RAGFlow、Dify Classic、WeKnora 或 FastGPT 负责解析，也可以在本机分段后写入 PostgreSQL（pgvector）、Elasticsearch、OpenSearch、Qdrant、Milvus 或 ChromaDB。桌面工作台和命令行共用同一套处理流程。
 
 一份 Excel 里可能同时有设备清单和操作说明。KB Builder 将它们分别整理成结构化表格和 Markdown，保留原工作表名。入库后，可以用一道已知出处的问题检索，查看命中原文及排名。
 
+当前源码新增 FastGPT、Elasticsearch、OpenSearch、Milvus 和 ChromaDB。下方的 v0.9.2 历史下载包不包含这五项。验证范围见[验证与复现](#验证与复现)。
+
 ## 先跑一次离线示例
+
+Windows 日常使用时双击 [`start.cmd`](start.cmd) 打开空白工作台，添加自己的文件。想先看一批示例数据，可以按下面的步骤操作。
 
 **Windows 桌面体验**　安装带 Tk 的 Python 3.10 或以上版本，将源码包解压到一个文件夹，双击 **[start-demo.cmd](start-demo.cmd)**。首次启动需要联网安装依赖。工作台会载入四份「声音档案馆」资料，选择「跳过连接，离线打包」，再点击「开始离线打包」即可生成报告。[下载 v0.9.2 完整源码包](https://github.com/liuwhao/kb-builder/releases/download/v0.9.2/kb-builder-v0.9.2-source.zip)
 
@@ -39,13 +43,13 @@ python build_kb.py --config examples/demo.yaml --bundle
 2. 在「平台连接」填写地址、密钥和目标知识库。「选择已有…」可以查找可访问的库。Windows 上勾选「记住密钥」并保存后，密钥由当前用户的 DPAPI 加密保存。已有 YAML 配置可以从高级设置导入。
 3. 在「运行批次」选择「离线打包」或「正式入库」。前者在本机生成文档包，后者会提交到所选目标。运行前可检查文件、调整 Word 和 Excel 的处理方式，或查找内容相同的文件。
 
-每次运行都有独立目录，位于 `%LOCALAPPDATA%\KB Builder\batches\`。可以从「批次历史」按日期、目标或状态找回报告。选择有问题的工作表，就能看到失败原因和对应文件。Dify 和 WeKnora 会保存已确认的回执，供下次恢复任务。
+每次运行都有独立目录，位于 `%LOCALAPPDATA%\KB Builder\batches\`。可以从「批次历史」按日期、目标或状态找回报告。选择有问题的工作表，就能看到失败原因和对应文件。Dify、WeKnora 和 FastGPT 会保存已确认的回执，供下次恢复任务。
 
 ### 检查一次入库的质量
 
 | 想确认什么 | 在哪里看 |
 | --- | --- |
-| 一份 Excel 会被怎样切分？ | 选中《外采任务.xlsx》，点「直连分块预览」，切换场次表和质检说明。每份产物可看前八段和总段数。预览使用 pgvector 和 Qdrant 的本地切分规则，三个知识库平台各自决定最终分块。[工作表分块示例](docs/vector-chunks.png) |
+| 一份 Excel 会被怎样切分？ | 选中《外采任务.xlsx》，点「直连分块预览」，切换场次表和质检说明。每份产物可看前八段和总段数。预览使用直连存储的本地切分规则。上传到知识库平台时，最终分块由平台决定。[工作表分块示例](docs/vector-chunks.png) |
 | 再次导入时改了哪些资料？ | 「对比入库变更」按目标比较本机确认过的内容和处理设置。可以把新增和变更项另存为项目。向量库的批次报告还会列出新算和复用的片段数。[变更示例](docs/source-changes.png) · [复用测试](docs/vector-stores.md#用三段文档验证重复入库) |
 | 正文和出处对得上吗？ | 在「平台连接 → 试查知识库」输入问题，打开返回的片段核对原文。填入预期文档名或 ID，还能看到正确来源第一次出现的排名。[评测指标](docs/evaluation.md) |
 
@@ -73,23 +77,28 @@ python build_kb.py --config examples/demo.yaml --bundle
 | RAGFlow | 配置嵌入模型；可使用已有数据集或按名称创建 | 设置文档级解析参数、批量触发解析、跟踪切片数、检索 |
 | Dify Classic | 已有高质量索引经典知识库及知识库 API Key | 以文件创建文档、保存批次回执、查询索引状态、检索 |
 | WeKnora | 已有文档知识库及可写入和查询的 API Key | 上传知识文件、跟踪解析与后处理、混合检索 |
+| FastGPT | 已有普通知识库、系统 API 密钥 | 选择知识库、上传文件、跟踪训练进度、试查片段 |
+| Elasticsearch | 可创建索引、执行脚本查询的服务及嵌入服务 | 按文档替换嵌套片段，精确余弦检索 |
+| OpenSearch | 启用 k-NN 插件的服务及嵌入服务 | 写入嵌套向量，通过评分脚本查询片段 |
+| Milvus | REST v2 接口、默认数据库及嵌入服务 | 分批写入、按已发布版本检索 |
+| ChromaDB | 自托管 HTTP v2 服务、默认租户与数据库、嵌入服务 | 创建余弦集合、复用片段、返回命中原文 |
 | PostgreSQL + pgvector | 已启用 vector 扩展的数据库、可写账号、嵌入服务 | 建立工具数据表、按文档事务更新向量、按集合做余弦检索，可选 HNSW |
 | Qdrant | 可创建集合的 Qdrant 服务、嵌入服务 | 创建余弦向量集合、发布文档新版本、按当前版本检索并返回来源 |
 | LangChain / LlamaIndex | 使用离线 ZIP；按需安装对应的 Python 包 | 将正文和来源元数据读成框架原生的 `Document`，后续切分与索引由应用配置 |
 | 自建解析或向量管线 | 读取 ZIP 中的 `manifest.jsonl` | 每行关联文档路径、来源、工作表和建议的切分方法 |
 
-RAGFlow 默认沿用原工具的 0.x 接口。使用 1.0 内置解析器时，将 `ragflow.api_version` 设为 `"1.0"`。三个文档平台各自管理解析、嵌入和索引。[RAGFlow 0.19 接口](https://github.com/infiniflow/ragflow/blob/v0.19.0/docs/references/http_api_reference.md) · [RAGFlow 当前接口](https://ragflow.io/docs/http_api_reference) · [Dify 与 WeKnora 配置](docs/providers.md) · [框架文档读取示例](docs/frameworks.md)
+RAGFlow 默认沿用原工具的 0.x 接口。使用 1.0 内置解析器时，将 `ragflow.api_version` 设为 `"1.0"`。四个文档平台各自管理解析、嵌入和索引。[RAGFlow 0.19 接口](https://github.com/infiniflow/ragflow/blob/v0.19.0/docs/references/http_api_reference.md) · [RAGFlow 当前接口](https://ragflow.io/docs/http_api_reference) · [Dify、WeKnora 与 FastGPT 配置](docs/providers.md) · [框架文档读取示例](docs/frameworks.md)
 
-### 直接连接 PostgreSQL 或 Qdrant
+### 直连数据库和搜索引擎
 
-打开「平台连接」，选择 PostgreSQL / pgvector 或 Qdrant。PostgreSQL 可点「分项填写…」输入主机、端口、库名和用户名。填好集合名和嵌入模型，分别点击「测试存储连接」和「测试嵌入」，再到「运行批次」选择正式入库。PostgreSQL 需在目标数据库启用 pgvector，Qdrant 可填写新集合名。选择本机嵌入服务时，片段正文和查询问题在本机计算向量。[连接示例、权限与常见问题](docs/vector-stores.md) · [大集合的 PostgreSQL 索引](docs/pgvector-index.md)
+打开「平台连接」，选择要写入的数据库或搜索引擎。PostgreSQL 可点「分项填写…」输入主机、端口、库名和用户名。填好集合名或索引名，再填写嵌入服务和模型，分别点击「测试存储连接」和「测试嵌入」，再到「运行批次」选择正式入库。PostgreSQL 需在目标数据库启用 pgvector，Qdrant 可填写新集合名。选择本机嵌入服务时，片段正文和查询问题在本机计算向量。[连接示例、权限与常见问题](docs/vector-stores.md) · [大集合的 PostgreSQL 索引](docs/pgvector-index.md)
 
 ![工作台中分别配置 PostgreSQL 与嵌入模型](docs/vector-connection.png)
 
 ## 用命令行接入自己的知识库
 
 1. 首次安装时复制配置模板。已有配置可直接沿用。下面使用 PowerShell，macOS / Linux 将 `Copy-Item` 换成 `cp`。
-2. 在 `.env` 中填写目标平台的密钥和服务地址。Dify 和 WeKnora 还需要知识库 ID。使用 RAGFlow 时，在 YAML 中填写数据集名称与平台显示的嵌入模型全名，例如 `bge-m3@Ollama`。
+2. 在 `.env` 中填写目标平台的密钥和服务地址。Dify、WeKnora 和 FastGPT 还需要知识库 ID。使用 RAGFlow 时，在 YAML 中填写数据集名称与平台显示的嵌入模型全名，例如 `bge-m3@Ollama`。
 3. 将原始资料放入 `input_files/`。先用 `--dry-run` 检查分类与文档数量，再执行正式入库。
 
 ```powershell
@@ -102,7 +111,7 @@ python build_kb.py --config config.yaml --dry-run
 python build_kb.py --config config.yaml --provider ragflow --wait
 ```
 
-切换目标时可用 `--provider dify`、`--provider weknora`、`--provider pgvector` 或 `--provider qdrant`，也可以在 YAML 中设置 `provider`。系统环境变量优先于配置文件同目录的 `.env`，随后才使用 YAML 的值。所有相对数据目录都相对于 YAML 所在目录解析。
+用 `--provider elasticsearch` 切换到 Elasticsearch，其他平台的参数名见 `python build_kb.py --help`。也可以在 YAML 中设置 `provider`。系统环境变量优先于配置文件同目录的 `.env`，随后才使用 YAML 的值。所有相对数据目录都相对于 YAML 所在目录解析。
 
 ## 文件如何变成可追踪的处理单元
 
@@ -120,7 +129,7 @@ flowchart LR
     G --> I[ZIP + JSONL]
     G --> K[正文提取与分段]
     K --> L[嵌入模型]
-    L --> M[PostgreSQL 或 Qdrant]
+    L --> M[向量数据库或搜索引擎]
     M --> J
     H --> J[检索与来源评测]
 ```
@@ -135,14 +144,14 @@ flowchart LR
 
 | 操作 | 行为 |
 | --- | --- |
-| 默认运行 | RAGFlow 按远端文件名检查重复。Dify / WeKnora 根据目标地址、知识库 ID、产物名和内容指纹复用本地回执。 |
-| `--no-wait` 后再 `--wait` | 先提交任务，之后重新运行查询状态。Dify / WeKnora 读取持久化回执，轮流查询待完成的文档。 |
-| `--rebuild` | pgvector / Qdrant 为选中资料的每个片段重新计算向量。Dify / WeKnora 重新提交选中的文件。RAGFlow 按配置的重名策略处理，其中 `overwrite` 会先删除同名远端文档。 |
+| 默认运行 | RAGFlow 按远端文件名检查重复。Dify / WeKnora / FastGPT 根据目标地址、知识库 ID、产物名和内容指纹复用本地回执。 |
+| `--no-wait` 后再 `--wait` | 先提交任务，之后重新运行查询状态。Dify / WeKnora / FastGPT 读取持久化回执，轮流查询待完成的文档。 |
+| `--rebuild` | 直连存储为选中资料的每个片段重新计算向量。Dify / WeKnora / FastGPT 重新提交选中的文件。RAGFlow 按配置的重名策略处理，其中 `overwrite` 会先删除同名远端文档。 |
 | `--skip-preprocess` | 从 `processed/` 的受支持分组中读取已有产物。匹配清单时恢复来源与工作表信息，手动放入的文件使用当前路径。 |
 | `--bundle` | 仅做本地处理，生成含文档和 JSONL 清单的 ZIP，以及三种格式的预处理报告。 |
 | `--retrieval-test --wait` | 解析后执行配置中的问题，导出有序证据，可按来源标注计算 Hit@k 与 MRR@k。 |
 
-Dify / WeKnora 的回执保存在 `reports/receipts.sqlite3`。如果服务端可能已经接收上传、客户端却没拿到文档 ID，工具会记录这次不确定的提交。下次运行会提示先核对目标库，避免静默创建第二份文档。保留回执才能续查；已完成的回执表示上一次确认过的状态。目标库里的手动删除或修改需要另行核对。内容变化会产生新的上传，不会替你清理远端旧版本。
+Dify / WeKnora / FastGPT 的回执保存在 `reports/receipts.sqlite3`。如果服务端可能已经接收上传、客户端却没拿到文档 ID，工具会记录这次不确定的提交。下次运行会提示先核对目标库，避免静默创建第二份文档。保留回执才能续查；已完成的回执表示上一次确认过的状态。目标库里的手动删除或修改需要另行核对。内容变化会产生新的上传，不会替你清理远端旧版本。
 
 本地清理依据 `processed/.kb-manifest.json`。默认只清理工具创建且内容仍匹配的旧产物。手动准备的文件和人工修改的产物可以保留。多个构建共用同一处理目录或报告目录时会受到文件锁保护。若要并行处理独立批次，为每批分别配置输入、处理、报告和日志目录。
 
@@ -175,7 +184,9 @@ python scripts/benchmark_local.py
 
 | 验证范围 | 可复现的证据 |
 | --- | --- |
-| RAGFlow、Dify Classic、WeKnora | 回环 HTTP 服务和离线响应样本覆盖上传请求、身份验证、异步状态、失败及检索响应。部署版本、权限和服务端解析质量需要在目标实例用一份样本核对。[RAGFlow CLI 测试](tests/test_ragflow_cli.py) · [Dify / WeKnora 接口用例](tests/test_providers.py) |
+| RAGFlow、Dify Classic、WeKnora、FastGPT | 回环 HTTP 服务和离线响应样本覆盖上传请求、身份验证、异步状态、失败及检索响应。部署版本、权限和服务端解析质量需要在目标实例用一份样本核对。[RAGFlow CLI 测试](tests/test_ragflow_cli.py) · [Dify / WeKnora / FastGPT 接口用例](tests/test_remote_build.py) |
+| Elasticsearch、OpenSearch、ChromaDB | 使用本机真实服务和固定输出的嵌入测试接口，验证首次导入、修改、重复、强制重建、回退及缩短原文后的检索结果。[测试环境](docs/vector-stores.md) |
+| Milvus | 已用模拟接口检查版本发布、写入失败和检索。真实实例测试可通过环境变量启用。[接口测试](tests/test_additional_stores.py) |
 | pgvector、Qdrant | 集成测试连接临时数据库，对同一文档六次写入并检索，核对修改、回退和文档缩短后的片段。CI 配置中有独立的数据库服务任务。[增量入库用例](tests/test_vector_incremental_cli.py) · [向量复用与模型检索记录](docs/vector-stores.md) |
 | 桌面与离线构建 | 真实 Tk 测试通过按钮添加资料、编辑和打包，打开生成的 ZIP 检查正文。命令行用例还检查清理归属、报告及退出码。[桌面端到端测试](tests/test_desktop_workbench.py) · [CLI 用例](tests/test_local_workflow.py) · [Windows / Ubuntu 工作流](.github/workflows/check.yml) |
 

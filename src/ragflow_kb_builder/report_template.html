@@ -187,7 +187,9 @@ const kinds = {
   word: "Word 文档", excel_table: "结构化表格", excel_text: "说明型表格", excel: "工作簿", csv: "CSV 表格",
   document: "通用文档", unsupported: "其他文件", skipped: "其他文件", skipped_empty_sheet: "空工作表"
 };
-const providers = {ragflow: "RAGFlow", dify: "Dify", weknora: "WeKnora", pgvector: "PostgreSQL / pgvector", qdrant: "Qdrant"};
+const providers = {ragflow: "RAGFlow", dify: "Dify", weknora: "WeKnora", fastgpt: "FastGPT",
+    pgvector: "PostgreSQL / pgvector", qdrant: "Qdrant", elasticsearch: "Elasticsearch",
+    opensearch: "OpenSearch", milvus: "Milvus", chroma: "ChromaDB"};
 const modes = {dry_run: "本地预处理", preprocess: "本地预处理", build: "知识库构建"};
 const provider = providers[String(report.provider).toLowerCase()] || report.provider;
 for (const part of [modes[report.mode] || report.mode, provider, report.dataset].filter(Boolean)) {

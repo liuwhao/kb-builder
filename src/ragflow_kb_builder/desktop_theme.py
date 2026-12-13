@@ -93,7 +93,7 @@ def empty_folder(root):
         poly([(9, 39), (72, 34), (68, 59), (14, 66)], "#8e315a")
         poly([(13, 41), (68, 36), (64, 56), (17, 62)], "#b45a81")
         box((23, 47, 36, 50), "#ffe8f0")
-    return _photo(root, "empty-folder", 86, paint)
+    return _photo(root, "empty-folder", 74, paint)
 
 
 def _install_toggles(root, style, accent):
@@ -132,7 +132,7 @@ def _surface(root, fill, border, *, focus=False):
     key = "surface", fill, border, focus, width, height
     if key not in cache:
         surface = Image.new("RGBA", (576, 192))
-        ImageDraw.Draw(surface).rounded_rectangle((2, 2, 573, 189), radius=24, fill=fill,
+        ImageDraw.Draw(surface).rounded_rectangle((2, 2, 573, 189), radius=17, fill=fill,
                                                   outline=border, width=8 if focus else 4)
         cache[key] = ImageTk.PhotoImage(surface.resize((width, height), Image.Resampling.LANCZOS), master=root)
     return cache[key]
@@ -144,12 +144,12 @@ def install_controls(root, style):
     # Nine-slice elements stretch with translated labels and large fonts. All
     # buttons retain ttk's mouse, keyboard, focus and disabled behavior.
     palettes = {
-        "Normal": (WHITE, "#fff8fb", "#f4e4ec", "#cec5cc", INK),
+        "Normal": (WHITE, "#fff8fb", "#f4e4ec", "#CFCED6", INK),
         "Primary": (BERRY, "#7e254f", "#671c40", BERRY, WHITE),
-        "Soft": ("#f5e7ee", "#eed9e4", "#e9c9d9", "#f5e7ee", "#75274c"),
+        "Soft": ("#F5E9EE", "#eed9e4", "#e9c9d9", "#F5E9EE", "#75274c"),
         "Quiet": (WHITE, "#f6f1f4", "#ece3ea", WHITE, MUTED),
         "Nav": (PLUM, "#493545", "#5a4052", PLUM, SOFT),
-        "Current": ("#563b4e", "#634558", "#5a4052", "#6f5268", WHITE),
+        "Current": ("#494352", "#634558", "#5a4052", "#494352", WHITE),
     }
     cap = pixels(root, 8)
     for role, (fill, hover, press, edge, ink) in palettes.items():
@@ -172,15 +172,15 @@ def install_controls(root, style):
                         font=(FONT, 10, "bold" if role in {"Current", "Primary"} else "normal"))
         style.map(name, foreground=[("disabled", "#ac9caa" if nav else "#766d75")])
 
-    border = "#c5bac4"
+    border = "#C3C1CA"
     style.configure("TEntry", fieldbackground=WHITE, foreground=INK, bordercolor=border,
                     darkcolor=WHITE, lightcolor=WHITE, padding=(8, 6), insertcolor=INK)
     style.map("TEntry", bordercolor=[("invalid", "#b23544"), ("focus", BERRY), ("active", "#a58b9d")],
               fieldbackground=[("disabled", MIST)], foreground=[("disabled", MUTED)])
     style.configure("Treeview", borderwidth=0, relief="flat", rowheight=pixels(root, 39), background=WHITE,
                     fieldbackground=WHITE, foreground=INK, font=(FONT, 10))
-    style.map("Treeview", background=[("selected", "#f3e2eb")], foreground=[("selected", "#512540")])
-    style.configure("Treeview.Heading", background="#f5f2f5", foreground="#564955", borderwidth=0,
+    style.map("Treeview", background=[("selected", "#F5E9EE")], foreground=[("selected", "#512540")])
+    style.configure("Treeview.Heading", background="#F5F5F8", foreground="#504D59", borderwidth=0,
                     lightcolor=EDGE, darkcolor=EDGE, relief="flat", padding=(6, 7), font=(FONT, 9, "bold"))
     style.map("Treeview.Heading", background=[("active", "#ebe4ea")])
     style.layout("Treeview", [("Treeview.treearea", {"sticky": "nsew"})])

@@ -32,7 +32,9 @@ copy /y requirements.txt ".venv-demo\installed-requirements.txt" >nul
 if errorlevel 1 goto failed
 
 :launch
-"%demoPython%" build_kb.py --gui-demo
+set "mode=--gui-demo"
+if /i "%~1"=="--empty" set "mode=--gui"
+"%demoPython%" build_kb.py %mode%
 if errorlevel 1 goto failed
 popd
 exit /b 0

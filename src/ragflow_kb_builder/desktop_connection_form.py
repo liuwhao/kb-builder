@@ -77,10 +77,14 @@ def field(panel, caption, variable, *, reveal=None, shortcut=None, align_with=No
 
 def _platform_fields(form, app):
     access, target = service_panels(form, ("平台访问", "测试连接", app.probe), ("目标知识库", "试查知识库", app.try_search))
-    field(access, "服务地址（包含 /v1）" if app.provider == "dify" else "服务地址", app.fields["base_url"])
-    app.secret_entry = field(access, "API 密钥", app.fields["api_key"], reveal=app.reveal)
+    address_label = {"dify": "服务地址（包含 /v1）", "fastgpt": "服务地址（不含 /api）"}
+    field(access, address_label.get(app.provider, "服务地址"), app.fields["base_url"])
+    app.secret_entry = field(access, "系统 API 密钥" if app.provider == "fastgpt" else "API 密钥", app.fields["api_key"], reveal=app.reveal)
     ragflow = app.provider == "ragflow"
     field(target, "知识库名称" if ragflow else "知识库 ID", app.fields["dataset"], shortcut=("选择已有…", app.choose_target))
+    if app.provider == "fastgpt":
+        text(target, "选择普通知识库，或从 FastGPT 复制知识库 ID。", 9, color=MUTED,
+             wraplength=265, justify="left").pack(anchor="w", pady=(8, 3))
     if ragflow:
         line = tk.Frame(target, bg=WHITE)
         line.pack(fill="x")
@@ -154,7 +158,7 @@ def connection_page(app):
     top.pack(fill="x", pady=(1, 0))
     text(top, "目标平台", 10, bold=True).pack(side="left", padx=(0, 9))
     platform = ttk.Combobox(top, textvariable=app.platform, state="readonly",
-                            values=tuple(PROVIDER_LABELS.values()), width=21)
+                            values=tuple(PROVIDER_LABELS.values()), width=22, height=len(PROVIDER_LABELS))
     platform.pack(side="left")
     platform.bind("<<ComboboxSelected>>", app._switch_provider)
     action(top, "已保存的连接…", app.reload_profile).pack(side="right")

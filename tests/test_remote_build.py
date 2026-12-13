@@ -41,7 +41,13 @@ class KnowledgeFixture(BaseHTTPRequestHandler):
             self.reply(200, {"success": True, "data": [{
                 "id": "chunk-1", "knowledge_id": "doc-1", "content": "handover at noon", "score": 0.8,
             }]})
-        elif self.path in {"/v1/datasets/kb/document/create-by-file", "/api/v1/knowledge-bases/kb/knowledge/file"}:
+        elif self.path == "/api/core/dataset/searchTest":
+            assert json.loads(body)["datasetId"] == "kb"
+            self.reply(200, {"code": 200, "data": {"list": [
+                {"collectionId": "doc-1", "datasetId": "kb", "_id": "chunk-1", "q": "handover at noon",
+                 "sourceName": "schedule.md", "score": [{"value": 0.9}]}]}})
+        elif self.path in {"/v1/datasets/kb/document/create-by-file", "/api/v1/knowledge-bases/kb/knowledge/file",
+                           "/api/core/dataset/collection/create/localFile"}:
             # Parse the actual wire content as multipart, including file bytes.
             form = BytesParser(policy=policy.default).parsebytes(
                 f"Content-Type: {self.headers['Content-Type']}\r\n\r\n".encode() + body
@@ -57,7 +63,12 @@ class KnowledgeFixture(BaseHTTPRequestHandler):
                 return
             number = len(server.uploads)
             document = {"id": f"doc-{number}"}
-            if self.path.startswith("/v1/"):
+            if self.path.startswith("/api/core/"):
+                assert self.headers.get("Authorization") == "Bearer local-test-key"
+                part = next(p for p in form.iter_parts() if p.get_param("name", header="content-disposition") == "data")
+                assert json.loads(part.get_payload(decode=True))["datasetId"] == "kb"
+                self.reply(200, {"code": 200, "data": {"collectionId": document["id"]}})
+            elif self.path.startswith("/v1/"):
                 self.reply(200, {"document": document, "batch": f"batch-{number}"})
             else:
                 self.reply(200, {"success": True, "data": document})
@@ -70,6 +81,9 @@ class KnowledgeFixture(BaseHTTPRequestHandler):
         if self.path.startswith("/v1/datasets/kb/documents/batch-") and parts[-1] == "indexing-status":
             doc_id = parts[-2].replace("batch-", "doc-")
             self.reply(200, {"data": [{"id": doc_id, "indexing_status": "completed"}]})
+        elif self.path == "/api/core/dataset/collection/detail?id=doc-1":
+            self.reply(200, {"code": 200, "data": {"_id": "doc-1", "datasetId": "kb",
+                                                  "trainingAmount": 0, "indexAmount": 1}})
         elif self.path.startswith("/api/v1/knowledge/doc-"):
             self.reply(200, {"success": True, "data": {
                 "id": parts[-1], "knowledge_base_id": "kb", "parse_status": "completed"
@@ -140,6 +154,9 @@ class RemoteBuildTests(unittest.TestCase):
         self.assertEqual(skipped["details"][0]["upload_status"], "skipped_duplicate")
         self.assertEqual(len(self.server.uploads), 1)
         self.assertEqual(len(self.server.polls), 1)
+
+    def test_fastgpt_resume_and_retrieval(self):
+        self.run_resume_flow("fastgpt")
 
     def test_dify_resume_and_retrieval(self):
         self.run_resume_flow("dify")
