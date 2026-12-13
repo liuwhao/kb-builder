@@ -1,0 +1,31 @@
+# Optional live example. Writes the public sample to a dedicated Chroma collection.
+# Point these at a running Chroma v2 server and an OpenAI-compatible embeddings API.
+provider: chroma
+chroma:
+  base_url: "http://127.0.0.1:8000"
+  dataset_id: sound_archive
+embedding:
+  base_url: "http://127.0.0.1:11434/v1"
+  model: bge-small-zh-v1.5
+
+paths:
+  input_dir: ./handbook
+  processed_dir: ./.runs/chroma/processed
+  report_dir: ./.runs/chroma/reports
+  log_dir: ./.runs/chroma/logs
+
+# These source names match the output of the CLI on the unmodified handbook folder.
+retrieval_test:
+  top_k: 3
+  questions:
+    - 归还录音设备前需要做什么？
+    - 录音中有异常声音，交接时要记哪些信息？
+    - 监听耳机放在哪儿？
+    - 如果到期还想继续借，应该怎么办？
+    - 码头的采集安排了多少分钟？
+  expected_sources:
+    归还录音设备前需要做什么？: ["设备借用手册.md"]
+    录音中有异常声音，交接时要记哪些信息？: ["外采任务_质检说明.md"]
+    监听耳机放在哪儿？: ["馆藏设备_CSV-59094924a61b.xlsx"]
+    如果到期还想继续借，应该怎么办？: ["预约问答_CSV-5c75d10b3fbe.md"]
+    码头的采集安排了多少分钟？: ["外采任务_采集场次.xlsx"]

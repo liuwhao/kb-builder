@@ -46,3 +46,23 @@ retrieval_test:
 - **WeKnora** 使用单一知识库的混合召回，`match_count` 设置为 `top_k`。返回的 `knowledge_id` 用于识别来源文档。 [WeKnora 知识库检索](https://github.com/Tencent/WeKnora/blob/main/website-docs/04-api/02-api-knowledge.md)
 
 三个适配器都检索目标库中可见的资料。对比配置时，固定资料版本、问题、标注与 k，并查看实际返回的分块。各平台的相似度分数来自各自的检索模型，报告保留其原值。
+
+## 复测声音档案馆示例
+
+[五道问题与预期文件名](../examples/chroma.yaml) 对应 [handbook](../examples/handbook/) 中的原始示例。运行这组测试会把公开样本写入 ChromaDB，向配置的嵌入接口发送正文和问题。只想了解结果，可以直接看[这次运行的 JSON 报告](retrieval-example.json)。
+
+1. 使用仓库主分支的源码并安装 `requirements.txt` 中的依赖。若使用 v0.9.6 的下载包，请另存 [chroma.yaml](https://github.com/liuwhao/kb-builder/blob/main/examples/chroma.yaml) 到 `examples/` 下。这份配置在发布后补充。
+2. 准备自托管的 ChromaDB HTTP v2 服务和一个兼容 OpenAI `/embeddings` 的接口。将 `examples/chroma.yaml` 中两处 `base_url` 和 `embedding.model` 改为实际值。使用一个空的测试集合，避免混入其他资料。配置里的端口仅为示例。
+3. 如需凭据，可在当前进程的环境变量中设置 `CHROMA_API_KEY` 和 `EMBEDDING_API_KEY`。环境变量会覆盖 YAML 中的同名配置项。在项目根目录执行以下命令。
+
+```bash
+python build_kb.py --config examples/chroma.yaml --wait --retrieval-test
+```
+
+打开 `examples/.runs/chroma/reports/retrieval_report.json`。比较 `results` 里每题的 `first_relevant_rank`，再检查 `hits` 里的 `content`。例如，问监听耳机的存放位置，库存表里应有 `A003` 和「二层编辑室」。预期文件名对应命令行的默认处理结果。重命名源文件、从桌面导入或修改处理规则后，请按批次报告中的实际名称更新标注。
+
+### 此次运行环境
+
+- KB Builder v0.9.6，Windows，ChromaDB 1.5.9，默认租户和数据库，余弦距离。4 个源文件得到 5 个可检索片段，每个产物一段。
+- [BGE small zh v1.5](https://huggingface.co/BAAI/bge-small-zh-v1.5) 的 [ONNX 量化权重](https://huggingface.co/Xenova/bge-small-zh-v1.5/tree/75c43b069aac4d136ba6bc1122f995fedcfd2781/onnx)，文件 `model_quantized.onnx`。本机测试服务用 ONNX Runtime 1.32.0 在 CPU 上逐条推理，使用同版本仓库的 `tokenizer.json`，取最后一层的首个 token 向量并做 L2 归一化，输出 512 维。问题与文档均不加前缀。测试用的模型服务和权重不随项目分发。
+- 从空集合运行两次，5 道题的前 3 条结果和分数一致。首个正确来源的排名依次为 1、2、2、1、1。只取第一条时有 3 题命中，取前三条时有 5 题命中。此例用于检查来源匹配和片段内容。不同的模型版本、池化方法、服务默认前缀及库内其他文档都会影响排名。
