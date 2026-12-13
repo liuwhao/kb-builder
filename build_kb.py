@@ -1,4 +1,4 @@
-"""Command-line entrypoint for one-click RAGFlow knowledge base builds."""
+"""Desktop and command-line entry point for KB Builder."""
 
 from __future__ import annotations
 

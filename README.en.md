@@ -1,39 +1,29 @@
-# <img src="src/ragflow_kb_builder/workbench-mark.png" width="32" height="32" alt=""> KB Builder · Document ingestion and retrieval evaluation
+# <img src="src/ragflow_kb_builder/workbench-mark.png" width="36" alt=""> KB Builder
 
-[简体中文](README.md) · **English**　 |　[Supported targets](#supported-targets) · [Verification](#verification) · [Contributing](CONTRIBUTING.md)
+[简体中文](README.md) · **English**　 [![CI](https://github.com/liuwhao/kb-builder/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/liuwhao/kb-builder/actions/workflows/check.yml)
 
-KB Builder imports local files into RAGFlow, Dify Classic, WeKnora or FastGPT. For direct ingestion it chunks documents locally and writes to PostgreSQL with pgvector, Qdrant, Elasticsearch, OpenSearch, Milvus or ChromaDB. The workbench and CLI share the same preparation pipeline.
+Import a folder of spreadsheets, documents and PDFs into a knowledge base. Preview each sheet, select changed files for the next run, and check whether a question retrieves the right source.
 
-A single workbook can contain both inventory rows and written instructions. KB Builder prepares each sheet separately, records its source, and lets you inspect the result. After indexing, ask a question with a known source to see whether the expected document actually appears in the retrieved passages.
+[Download source](https://github.com/liuwhao/kb-builder/releases/download/v0.9.6/kb-builder-v0.9.6-source.zip) · [Offline demo](https://github.com/liuwhao/kb-builder/releases/download/v0.9.6/kb-builder-v0.9.6-demo.zip) · [Supported targets](#supported-targets) · [Verification](#verification) · [Release notes](https://github.com/liuwhao/kb-builder/releases/tag/v0.9.6)
 
-FastGPT, Elasticsearch, OpenSearch, Milvus and ChromaDB are available in this source tree. The v0.9.2 downloads below predate these additions. See [verification](#verification) for test coverage.
+![The Chinese-language desktop workbench with an Excel sheet selected and the original rows on the right](docs/workbench.png)
 
 ## Try the offline example
 
-Use [`start.cmd`](start.cmd) on Windows to open an empty workbench for your own files.
+The [sample workbook](examples/handbook/外采任务.xlsx) contains a recording schedule, quality checks and an empty planning sheet. The schedule stays in XLSX, the instructions become Markdown, and the report explains why the empty sheet was skipped.
 
-**For the Windows demo**, install Python 3.10 or later with Tk support, extract the source archive, then double-click **[start-demo.cmd](start-demo.cmd)**. The first launch requires internet access to install dependencies. The workbench opens with four sound-archive files. Click **跳过连接，离线打包** (skip connection), then **开始离线打包** (build the local bundle). [Download the v0.9.2 source archive](https://github.com/liuwhao/kb-builder/releases/download/v0.9.2/kb-builder-v0.9.2-source.zip)
+**Just want to see the output?** Extract the [offline demo](https://github.com/liuwhao/kb-builder/releases/download/v0.9.6/kb-builder-v0.9.6-demo.zip), open `preprocess_report.html` in a browser and search for `外采任务`. The archive includes four inputs, five outputs and a manifest. No installation or API key required.
 
-**To inspect the report**, extract the demo archive and open `preprocess_report.html` in your browser. No Python installation is required. [Download the v0.9.2 offline demo](https://github.com/liuwhao/kb-builder/releases/download/v0.9.2/kb-builder-v0.9.2-demo.zip)
+**On Windows**, install Python 3.10 or later with Tk and extract the source ZIP. Double-click `start.cmd` for an empty workbench or `start-demo.cmd` to load the sample files. The first launch downloads dependencies. Select **跳过连接，离线打包** and then **开始离线打包** to generate the bundle locally.
 
-**From the command line**, run the following from the repository root. Once the dependencies are installed, the demo runs locally without a database, model, or platform account.
+**From the command line**, run these commands from the project root in a virtual environment.
 
 ```bash
 python -m pip install -r requirements.txt
 python build_kb.py --config examples/demo.yaml --bundle
 ```
 
-Open **`examples/.runs/reports/preprocess_report.html`**. The four fictional sound-archive files produce **five documents and one skipped sheet**. Search for `外采任务` to see how three sheets from the same workbook were handled. [Demo files](examples/handbook/) · [Demo configuration](examples/demo.yaml) · [Actual offline batch result](docs/batch-results.png)
-
-| Sheet | Result |
-| --- | --- |
-| 采集场次 (field sessions) | A separate XLSX preserves session IDs, locations, and durations in columns. |
-| 质检说明 (quality checks) | The instructions become Markdown with the original sheet name in the manifest. |
-| 待排期 (awaiting scheduling) | The report records the empty sheet and why it was skipped. |
-
-The same directory contains `documents.zip` with the five artifacts and their relative paths in `manifest.jsonl`. To launch the Chinese-language desktop sample from an existing Python environment, run `python build_kb.py --gui-demo`.
-
-![Chinese desktop workbench showing an Excel source, its original rows, and its processing settings](docs/workbench.png)
+Open `examples/.runs/reports/preprocess_report.html`. The adjacent `documents.zip` contains the prepared files and `manifest.jsonl` with source paths and sheet names. [Sample config](examples/demo.yaml) · [LangChain and LlamaIndex readers](docs/frameworks.md)
 
 ## Supported targets
 
@@ -42,10 +32,10 @@ The same directory contains `documents.zip` with the five artifacts and their re
 | RAGFlow | A service URL, an API key, a dataset name, and a configured embedding model | Reuses or creates a dataset, applies document-level parser settings, starts batch parsing, polls status, and retrieves passages |
 | Dify Classic | An existing classic knowledge base with high-quality indexing and a knowledge-base API key | Uploads documents, stores indexing receipts, polls each batch, and retrieves from the selected dataset |
 | WeKnora | A document knowledge base and an API key with ingest and retrieval access | Uploads files, follows parsing and post-processing, and runs hybrid search |
-| FastGPT | A standard dataset and a system API key | Lists datasets, uploads local files, checks training progress and retrieves passages |
+| FastGPT | A standard dataset and a system API key (mock-tested) | Lists datasets, uploads local files, checks training progress and retrieves passages |
 | Elasticsearch | Index creation and script access, plus an embeddings endpoint | Replaces all nested chunks in a single document write and ranks them by cosine similarity |
 | OpenSearch | The k-NN plugin and an embeddings endpoint | Stores nested vectors and ranks passages with a scoring script |
-| Milvus | REST v2, the default database and an embeddings endpoint | Publishes a revision after all chunk batches succeed |
+| Milvus | REST v2, the default database and an embeddings endpoint (mock-tested) | Publishes a revision after all chunk batches succeed |
 | ChromaDB | Self-hosted HTTP v2, default tenant and database, and an embeddings endpoint | Creates a cosine collection, reuses embeddings and returns source passages |
 | PostgreSQL + pgvector | A writable database with the `vector` extension and an embeddings endpoint | Extracts and chunks text, publishes each document in a transaction, and searches by cosine distance |
 | Qdrant | A Qdrant service with collection access and an embeddings endpoint | Writes versioned chunks, publishes the current document revision, and returns source-linked hits |

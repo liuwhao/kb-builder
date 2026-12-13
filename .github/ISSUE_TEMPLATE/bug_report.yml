@@ -23,8 +23,13 @@ body:
         - RAGFlow
         - Dify Classic
         - WeKnora
+        - FastGPT
         - PostgreSQL / pgvector
         - Qdrant
+        - Elasticsearch
+        - OpenSearch
+        - Milvus
+        - ChromaDB
         - 其他或无关 / Other or not applicable
     validations:
       required: true

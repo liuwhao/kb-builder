@@ -12,7 +12,7 @@ product
 
 KB Builder 的标志由三层纸页和一枚书签组成。页眉使用透明背景的 PNG。Windows 程序文件和应用窗口使用同一套多尺寸图标。在小尺寸下省去纸面的细线，保留书签和三层轮廓。
 
-修改图形时，在项目根目录运行 `python scripts/generate_icon.py` 重新生成 PNG 和 ICO，再按 README 的 Windows 打包步骤生成程序。版本号取自 Python 包，程序属性、命令行与工作台标题会显示相同的版本。[图标源图形](../scripts/generate_icon.py) · [Windows 打包](../README.md#windows-可执行文件)
+修改图形时，在项目根目录运行 `python scripts/generate_icon.py` 重新生成 PNG 和 ICO，再按 README 的 Windows 打包步骤生成程序。版本号取自 Python 包，程序属性、命令行与工作台标题会显示相同的版本。[图标源图形](../scripts/generate_icon.py) · [Windows 打包](guide.md#windows-可执行文件)
 
 ## 界面约定
 
