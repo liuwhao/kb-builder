@@ -16,7 +16,7 @@
   <strong>简体中文</strong> · <a href="README.en.md">English</a> &nbsp;·&nbsp;
   <a href="https://github.com/liuwhao/kb-builder/releases/download/v0.9.6/kb-builder-v0.9.6-source.zip">下载源码</a> &nbsp;·&nbsp;
   <a href="https://github.com/liuwhao/kb-builder/releases/download/v0.9.6/kb-builder-v0.9.6-demo.zip">离线示例</a> &nbsp;·&nbsp;
-  <a href="#检索实测">看检索结果</a>
+  <a href="web/README.md">网页工作台</a> &nbsp;·&nbsp; <a href="#检索实测">看检索结果</a>
 </p>
 
 KB Builder 最早是一个给 RAGFlow 批量上传文件、触发解析的小工具。文件多了，核对结果也要花时间。一份 Excel 里既有库存表又有操作说明，拆开后还能追到原表吗？手册更新了，搜到的还是旧内容吗？

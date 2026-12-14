@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; form-action 'none'; base-uri 'none'">
+<title>KB Builder · 资料工作台</title>
+<link rel="icon" href="data:,">
+<style>/*CSS*/</style>
+</head>
+<body>
+<header><div class="wrap bar">
+<div class="brand"><img id="logo" alt="">KB Builder</div>
+<nav aria-label="主菜单"><button data-page="files">资料工作台</button><button data-page="result">批次结果</button><button data-page="eval">检索评测</button></nav>
+<div class="utility"><span id="mode"></span><button id="help" aria-label="使用说明"></button></div>
+</div></header>
+<main class="wrap">
+<div class="intro">
+<svg class="album" aria-hidden="true" viewBox="0 0 96 82" fill="none">
+<path d="M13 14h24l8 7h33q6 0 6 6v37H8V19q0-5 5-5" fill="#763046"/>
+<rect x="18" y="14" width="47" height="53" rx="3" transform="rotate(-10 18 14)" stroke="#d7bcb1" fill="#fff8ed"/>
+<circle cx="59" cy="34" r="30" fill="#312934"/><g stroke="#62515f"><circle cx="59" cy="34" r="25"/><circle cx="59" cy="34" r="21"/><circle cx="59" cy="34" r="17"/></g>
+<path d="M31 24l10-13 18 23 23 15-9 12-14-27" fill="#fff" opacity=".1"/>
+<circle cx="59" cy="34" r="11" fill="#ffbf8e"/><circle cx="59" cy="34" r="3" fill="#39232e"/>
+<path d="M7 31h33l6 6h38q6 0 5 6l-4 26q-1 5-6 5H14q-5 0-6-5L2 37q-1-6 5-6" fill="#a44164"/>
+<path d="M17 54v5m5-8v11m5-16v21m5-18v14m5-11v8m5-12v16m5-11v6" stroke="#ffeae3" stroke-width="2.5" stroke-linecap="round"/></svg>
+<div class="heading"><div class="line"><h1 id="title"></h1><span id="tag"></span></div><p id="sub"></p></div>
+<div id="controls"></div>
+</div>
+<section id="view" aria-label="工作区"></section>
+<footer><span id="version"></span><span id="foot"></span></footer>
+</main>
+<input hidden type="file" id="upload" multiple accept=".md,.txt,.csv,.xlsx,.xls,.pptx,.pdf,.docx">
+<input hidden type="file" id="import" accept=".json">
+<dialog id="modal"><div class="line"><h2 id="modalTitle"></h2><button id="close" aria-label="关闭"></button></div><div id="modalBody"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script>const initial=/*DATA*/;</script>
+<script>/*JS*/</script>
+</body>
+</html>
